@@ -10,7 +10,7 @@ const v158PwaUpdateState = {
 function v158PwaSessionActive(state, view) {
   const classes = Array.isArray(state?.classes) ? state.classes : [];
   if (classes.some(c => c.draft?.timer?.t0 || c.gp?.t0 || c.warmupState?.t0 || Object.values(c.gpProfiles || {}).some(profile => profile?.t0))) return true;
-  return !!view && view.tab === 'lesson' && view.lessonStage === 'seance' && ['warmup','courses','gp'].includes(view.sessionStage);
+  return !!view && view.classHome !== true && view.tab === 'lesson' && view.lessonStage === 'seance' && ['warmup','courses','gp'].includes(view.sessionStage);
 }
 function v158PwaCanApplyUpdate() {
   if (typeof storageBootstrapDone === 'undefined' || !storageBootstrapDone || typeof S === 'undefined') return false;

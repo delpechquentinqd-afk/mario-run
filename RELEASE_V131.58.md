@@ -33,7 +33,7 @@ Mario Run si demandé, sans effacer les données Safari ni annuler les brouillon
 
 ## Vérifications
 
-- 264 tests automatiques réussis, reconstruction et comparaison des éléments
+- 265 tests automatiques réussis, reconstruction et comparaison des éléments
   protégés : calculs, sauvegardes, CSS, minuteur, audio, médias et PDF.
 - Navigateur tactile Chromium : cache initial avec trois téléchargements gzip au
   lieu de six ; aucune actualisation pendant un chrono ; activation confirmée

@@ -541,3 +541,15 @@ test('an explicitly confirmed update at home preserves paused drafts', async () 
     assert.deepEqual(app.messages.map(message=>message.type),['PREPARE_UPDATE','SKIP_WAITING']);
   } finally {app.close();}
 });
+
+test('the actual homeClasses view permits update after pausing while its previous lesson tab stays selected', async () => {
+  const state={classes:[{draft:{id:'paused-at-home',timer:{t0:null,acc:8000}}}]};
+  const app=application({state,view:{classHome:true,tab:'lesson',lessonStage:'seance',sessionStage:'courses'}});
+  try {
+    app.request();assert.equal(app.asks.length,1);await app.confirm();
+    assert.equal(app.counts.save,1);assert.equal(state.classes[0].draft.timer.acc,8000);
+    assert.deepEqual(app.messages.map(message=>message.type),['PREPARE_UPDATE','SKIP_WAITING']);
+    state.classes[0].draft.timer.t0=123;
+    assert.equal(app.context.v158PwaSessionActive(state,app.view),true,'A timer still running remains protected even at home.');
+  } finally {app.close();}
+});
