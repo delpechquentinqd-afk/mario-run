@@ -1,0 +1,64 @@
+/* V131.58 — un seul téléchargement initial ; les octets restent décodés ensemble. */
+(async()=>{
+  const msg=document.getElementById('msg');
+  window.MARIO_RUN_BOOT_HAD_CONTROLLER=!!navigator.serviceWorker?.controller;
+  const names=[1,2,3].map(i=>`./app-part-${i}.gz?v=13158`);
+  const deadline=Date.now()+120000;
+  const cacheName='mario-run:'+encodeURIComponent(new URL('./',location.href).pathname)+':v131-58';
+  const readCached=async()=>{
+    try{
+      if(!('caches' in window))return null;
+      const cache=await caches.open(cacheName),responses=await Promise.all(names.map(name=>cache.match(name)));
+      return responses.every(response=>response?.ok)?responses:null;
+    }catch(_){return null;}
+  };
+  const bounded=promise=>new Promise(resolve=>{
+    const timer=setTimeout(()=>resolve(null),Math.max(0,deadline-Date.now()));
+    Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},()=>{clearTimeout(timer);resolve(null);});
+  });
+  const waitForInstall=reg=>{
+    const worker=reg?.installing||reg?.waiting;
+    if(!worker||['installed','activated','redundant'].includes(worker.state))return Promise.resolve();
+    return bounded(new Promise(resolve=>{
+      const changed=()=>{
+        if(['installed','activated','redundant'].includes(worker.state)){
+          worker.removeEventListener('statechange',changed);resolve();
+        }
+      };
+      worker.addEventListener('statechange',changed);changed();
+    }));
+  };
+  try{
+    if(typeof DecompressionStream!=='function')throw new Error('Cette version nécessite iPadOS/Safari 16.4 ou plus récent.');
+    let registration=Promise.resolve(null);
+    if('serviceWorker' in navigator){
+      registration=Promise.resolve().then(()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}))
+        .then(reg=>{window.MARIO_RUN_SW_REG=reg;return reg;})
+        .catch(error=>{console.warn('SW',error);return null;});
+    }
+    // La réouverture n’attend pas une recherche réseau de mise à jour du worker.
+    window.MARIO_RUN_SW_REG_PROMISE=registration;
+    let responses=await readCached();
+    if(!responses){
+      const reg=await bounded(registration);
+      if(reg){
+        msg.textContent='Préparation de Mario Run…';
+        await waitForInstall(reg);
+        responses=await readCached();
+      }
+    }
+    // Une installation refusée/incomplète ne bloque pas l’accès en ligne.
+    if(!responses)responses=await Promise.all(names.map(async name=>{
+      const response=await fetch(name,{cache:'no-store'});
+      if(!response.ok)throw new Error('Fichier manquant : '+name.split('?')[0]);
+      return response;
+    }));
+    const chunks=await Promise.all(responses.map(async response=>new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())));
+    const total=chunks.reduce((n,c)=>n+c.length,0),merged=new Uint8Array(total);
+    let off=0;for(const chunk of chunks){merged.set(chunk,off);off+=chunk.length;}
+    const html=new TextDecoder('utf-8').decode(merged);
+    document.open();document.write(html);document.close();
+  }catch(error){
+    console.error(error);msg.className='err';msg.textContent='Impossible de charger Mario Run : '+(error?.message||error);
+  }
+})();

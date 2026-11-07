@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - feat/v131.57-ergonomie-ipad
+      - feat/v131.58-performance-ipad
 
 permissions:
   contents: read
