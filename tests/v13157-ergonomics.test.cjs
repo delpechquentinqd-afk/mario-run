@@ -39,7 +39,15 @@ for (const [label, start, end] of [
   ['native multipage PDF exporter', '  copySheetPages: async () => {', '  objectivePrint: () =>'],
 ]) {
   test(`V131.57 preserves ${label}`, () => {
-    assert.equal(block(html, start, end), block(original, start, end));
+    let delivered = block(html, start, end);
+    if (label === 'storage and migrations') {
+      const write = block(html, 'function writePrimaryRecord(', 'function parseStorageCandidate(');
+      const previousWrite = block(original, 'function writePrimaryRecord(', 'function parseStorageCandidate(');
+      assert.equal(write.trim(), source('primary-storage-write.js').trim());
+      assert.equal(delivered.split(write).length - 1, 1);
+      delivered = delivered.replace(write, previousWrite);
+    }
+    assert.equal(delivered, block(original, start, end));
   });
 }
 
@@ -62,25 +70,29 @@ test('V131.57 preserves every embedded asset and the card definitions', () => {
   assert.equal(block(html, 'const DEFAULT_CARDS =', 'const DURS ='), block(original, 'const DEFAULT_CARDS =', 'const DURS ='));
 });
 
-test('the loader and offline service worker change only their release identifiers', () => {
+test('the loader shell and manifest stay unchanged while V131.58 delivers its reviewed boot and offline worker', () => {
   const loader = readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(loader, /v=13157/);
-  assert.match(sw, /mario-run-v131-57/);
-  assert.equal(loader.replaceAll('13157', '13156'), baseline('index.html').toString('utf8'));
-  assert.equal(sw.replaceAll('13157', '13156').replaceAll('v131-57', 'v131-56'), baseline('sw.js').toString('utf8'));
+  assert.match(loader, /v=13158/);
+  assert.match(sw, /v131-58/);
+  const scripts = [...loader.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1);
+  assert.equal(scripts[0][1].trim(), source('boot-loader.js').trim());
+  const withoutScript = document => document.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/g, '$1$2');
+  assert.equal(withoutScript(loader), withoutScript(baseline('index.html').toString('utf8')));
+  assert.equal(sw.trim(), source('service-worker.js').trim());
   assert.equal(readFileSync(path.join(root, 'manifest.json'), 'utf8'), baseline('manifest.json').toString('utf8'));
 });
 
 test('the delivered V131.57 interface matches the reviewed UI source files', () => {
   for (const name of ['home-classes.js', 'home-overview.js', 'preparation-view.js', 'preparation-section.js', 'session-view.js', 'session-entry-ui.js', 'session-timer-ui.js', 'validation-state.js', 'session-commit.js', 'reading-validation.js', 'validation-ui.js']) {
-    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').trim();
+    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.58').trim();
     assert.ok(html.includes(code), `Missing delivered source: ${name}`);
   }
   for (const name of ['home-v13157.css', 'preparation-v13157.css', 'session-v13157.css']) {
     assert.ok(html.includes(source(name).trim()), `Missing delivered styles: ${name}`);
   }
-  assert.match(html, /PWA V131\.57/);
+  assert.match(html, /PWA V131\.58/);
 });
 
 function fixture() {

@@ -76,18 +76,39 @@ test('the delivered legacy cpReg action cannot grant an invalid bonus or disable
   assert.equal(refreshed, 3);
 });
 
-test('the first two compressed parts remain byte-for-byte identical to published V131.56', () => {
-  for (const i of [1, 2]) {
-    assert.ok(archives[i - 1].equals(baseline(`app-part-${i}.gz`)));
+test('the first archive changes only the reviewed write function and text nodes while the second stays identical', () => {
+  const before = gunzipSync(baseline('app-part-1.gz')).toString('utf8');
+  const oldWrite = block(baselineHtml, 'function writePrimaryRecord(', 'function parseStorageCandidate(');
+  const nextWrite = readFileSync(path.join(root, 'src/primary-storage-write.js'), 'utf8').trimEnd() + '\n';
+  const fixes = [
+    ['</style>\n\n\\n<style id="v131-47-modern-ui">', '</style>\n\n<style id="v131-47-modern-ui">'],
+    ['</style>\\n\n<style id="v131-50-ipad-fixed-navigation">', '</style>\n<style id="v131-50-ipad-fixed-navigation">'],
+  ];
+  assert.equal(before.split(oldWrite).length - 1, 1);
+  let expected = before.replace(oldWrite, nextWrite);
+  for (const [oldText, newText] of fixes) {
+    assert.equal(expected.split(oldText).length - 1, 1);
+    expected = expected.replace(oldText, newText);
   }
+  assert.ok(gunzipSync(archives[0]).equals(Buffer.from(expected)), 'The entire first fragment must match only the reviewed replacements.');
+  assert.equal(Buffer.byteLength(expected), Buffer.byteLength(before) - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite));
+  assert.ok(archives[1].equals(baseline('app-part-2.gz')));
 });
 
-test('the delivered persistence, migration and backup implementations remain unchanged', () => {
+test('persistence outside the reviewed IndexedDB write correction, migration and backups remain unchanged', () => {
   for (const [start, end] of [
     ['/* ---------- État & persistance ---------- */', 'const ui ='],
     ['function cloneJson(', 'function backupDateTime('],
   ]) {
-    assert.equal(block(html, start, end), block(baselineHtml, start, end));
+    let delivered = block(html, start, end);
+    if (start === '/* ---------- État & persistance ---------- */') {
+      const write = block(html, 'function writePrimaryRecord(', 'function parseStorageCandidate(');
+      const previousWrite = block(baselineHtml, 'function writePrimaryRecord(', 'function parseStorageCandidate(');
+      assert.equal(write.trim(), readFileSync(path.join(root, 'src/primary-storage-write.js'), 'utf8').trim());
+      assert.equal(delivered.split(write).length - 1, 1);
+      delivered = delivered.replace(write, previousWrite);
+    }
+    assert.equal(delivered, block(baselineHtml, start, end));
   }
 });
 
