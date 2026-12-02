@@ -82,6 +82,17 @@ function reconstruct() {
   html=replaceExactly(html,"  backupCenter: () => openSheet('backupCenter',{}),","  backupCenter: () => openSheet('backupCenter',{}),\n  restorePreviousBackup: () => v159RestorePrevious(),");
   html=replaceExactly(html,'<button class="btn btn-ghost block" data-a="pasteBackup">','<button class="btn btn-ghost block" style="min-height:48px;margin-bottom:10px" data-a="restorePreviousBackup">↶ Retrouver l’état avant la dernière restauration</button>\n    <button class="btn btn-ghost block" data-a="pasteBackup">');
   html=html.replaceAll('PWA V131.58','PWA V131.59').replaceAll("pwa:'V131.58'","pwa:'V131.59'").replaceAll('Mario_Run_Diagnostic_V131_58.json','Mario_Run_Diagnostic_V131_59.json');
+  // V131.60 : modèles de lecture et vues, sans réécriture du moteur de notes.
+  html=replaceExactly(html,'function pCard(p) {',source('student-followup-data.js')+'function pCard(p) {');
+  html=replaceBlock(html,'function pCard(p) {','function playerGrid()','student-cards.js');
+  html=replaceBlock(html,'function playerGradesPanel(','function playerHistoryBars(','student-progress.js');
+  html=replaceExactly(html,'<div class="pgrid" id="pgrid">','<div class="pgrid v160-player-grid" id="pgrid">');
+  html=replaceExactly(html,'  ${playerGradesPanel(cls(),p)}\n','');
+  html=replaceExactly(html,'  <div class="coins-big">🪙 ${fmtNum(coins(p))} <small>pièces disponibles</small></div>','  <div class="coins-big">🪙 ${fmtNum(coins(p))} <small>pièces disponibles</small></div>\n  ${playerGradesPanel(cls(),p)}');
+  const followupStyle='<style id="v13160-pedagogical-followup">\n'+source('pedagogical-followup.css')+'</style>\n';
+  html=replaceExactly(html,'</head>',followupStyle+'</head>');
+  prefixByteDelta+=Buffer.byteLength(followupStyle);
+  html=html.replaceAll('PWA V131.59','PWA V131.60').replaceAll("pwa:'V131.59'","pwa:'V131.60'").replaceAll('Mario_Run_Diagnostic_V131_59.json','Mario_Run_Diagnostic_V131_60.json');
   return {archived,parts,original,html,prefixByteDelta};
 }
 function buildArtifacts(){
@@ -104,7 +115,7 @@ function main(args=process.argv.slice(2)){
   if(args.includes('--extract')){
     const dir=path.join(ROOT,'work');fs.mkdirSync(dir,{recursive:true});
     fs.writeFileSync(path.join(dir,'app-v13157.html'),original);
-    fs.writeFileSync(path.join(dir,'app-v13159.html'),html);
+    fs.writeFileSync(path.join(dir,'app-v13160.html'),html);
   }
   for(const [name,content] of artifacts){
     const destination=path.join(ROOT,name), current=fs.existsSync(destination)?fs.readFileSync(destination):null;
@@ -113,7 +124,7 @@ function main(args=process.argv.slice(2)){
     if(check)throw new Error(`${name} n’est pas à jour : exécuter npm run build.`);
     fs.writeFileSync(destination,content);
   }
-  process.stdout.write(check?'Artefacts V131.59 vérifiés.\n':'Artefacts V131.59 reconstruits.\n');
+  process.stdout.write(check?'Artefacts V131.60 vérifiés.\n':'Artefacts V131.60 reconstruits.\n');
 }
 module.exports={BASE_COMMIT,PART_NAMES,baselineFile,replaceExactly,reconstruct,buildArtifacts,main};
 if(require.main===module){try{main();}catch(error){process.stderr.write(`${error.message}\n`);process.exitCode=1;}}

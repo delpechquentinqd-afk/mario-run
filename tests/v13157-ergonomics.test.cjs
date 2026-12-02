@@ -50,7 +50,7 @@ for (const [label, start, end] of [
   });
 }
 
-test('V131.59 preserves the existing backup encoder, exported payload and normalization',()=>{
+test('V131.60 preserves the existing backup encoder, exported payload and normalization',()=>{
   assert.equal(block(html,'function cloneJson(', 'function validBackupId('),block(original,'function cloneJson(', 'function validBackupId('));
   assert.equal(block(html,'function bytesToB64(', '// Limite aussi la taille'),block(original,'function bytesToB64(', 'async function decompressLegacyBackup('));
 });
@@ -77,8 +77,8 @@ test('V131.57 preserves every embedded asset and the card definitions', () => {
 test('the loader shell and manifest stay unchanged while V131.59 delivers its reviewed boot and offline worker', () => {
   const loader = readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(loader, /v=13159/);
-  assert.match(sw, /v131-59/);
+  assert.match(loader, /v=13160/);
+  assert.match(sw, /v131-60/);
   const scripts = [...loader.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0][1].trim(), source('boot-loader.js').trim());
@@ -90,13 +90,13 @@ test('the loader shell and manifest stay unchanged while V131.59 delivers its re
 
 test('the delivered V131.57 interface matches the reviewed UI source files', () => {
   for (const name of ['home-classes.js', 'home-overview.js', 'preparation-view.js', 'preparation-section.js', 'session-view.js', 'session-entry-ui.js', 'session-timer-ui.js', 'validation-state.js', 'session-commit.js', 'reading-validation.js', 'validation-ui.js']) {
-    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.59').trim();
+    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.60').trim();
     assert.ok(html.includes(code), `Missing delivered source: ${name}`);
   }
   for (const name of ['home-v13157.css', 'preparation-v13157.css', 'session-v13157.css']) {
     assert.ok(html.includes(source(name).trim()), `Missing delivered styles: ${name}`);
   }
-  assert.match(html, /PWA V131\.59/);
+  assert.match(html, /PWA V131\.60/);
 });
 
 function fixture() {

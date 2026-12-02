@@ -147,7 +147,7 @@ test('an absent offline shell produces a defined error response', async () => {
 });
 
 test('cached resources are selected from the current cache, ignoring an unrelated stale match', async () => {
-  const url = 'https://mario.example.test/mario-run/app-part-1.gz?v=13159';
+  const url = 'https://mario.example.test/mario-run/app-part-1.gz?v=13160';
   const storage = new Map([['unrelated-site-cache', new Map([[url, new Response('stale unrelated bytes')]])]]);
   const w = worker({ storage }); await w.dispatch('install'); await w.dispatch('activate');
   const actual = [...w.storage.values()].flatMap(entries => [...entries.keys()]).find(key => /app-part-1\.gz/.test(key) && !key.includes('unrelated'));

@@ -86,12 +86,14 @@ test('the first archive changes only the reviewed write function and text nodes 
   ];
   assert.equal(before.split(oldWrite).length - 1, 1);
   let expected = before.replace(oldWrite, nextWrite).replace('function save(touchData=true) {', "function save(touchData=true) {\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;");
+  const followupStyle='<style id="v13160-pedagogical-followup">\n'+readFileSync(path.join(root,'src/pedagogical-followup.css'),'utf8').trimEnd()+'\n</style>\n';
+  expected=expected.replace('</head>',followupStyle+'</head>');
   for (const [oldText, newText] of fixes) {
     assert.equal(expected.split(oldText).length - 1, 1);
     expected = expected.replace(oldText, newText);
   }
   assert.ok(gunzipSync(archives[0]).equals(Buffer.from(expected)), 'The entire first fragment must match only the reviewed replacements.');
-  assert.equal(Buffer.byteLength(expected), Buffer.byteLength(before) - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite) + Buffer.byteLength("\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;"));
+  assert.equal(Buffer.byteLength(expected), Buffer.byteLength(before) - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite) + Buffer.byteLength("\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;")+Buffer.byteLength(followupStyle));
   assert.ok(archives[1].equals(baseline('app-part-2.gz')));
 });
 

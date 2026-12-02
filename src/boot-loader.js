@@ -1,10 +1,10 @@
-/* V131.59 — un seul téléchargement initial ; les octets restent décodés ensemble. */
+/* V131.60 — un seul téléchargement initial ; les octets restent décodés ensemble. */
 (async()=>{
   const msg=document.getElementById('msg');
   window.MARIO_RUN_BOOT_HAD_CONTROLLER=!!navigator.serviceWorker?.controller;
-  const names=[1,2,3].map(i=>`./app-part-${i}.gz?v=13159`);
+  const names=[1,2,3].map(i=>`./app-part-${i}.gz?v=13160`);
   const deadline=Date.now()+120000;
-  const cacheName='mario-run:'+encodeURIComponent(new URL('./',location.href).pathname)+':v131-59';
+  const cacheName='mario-run:'+encodeURIComponent(new URL('./',location.href).pathname)+':v131-60';
   const readCached=async()=>{
     try{
       if(!('caches' in window))return null;

@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - feat/v131.58-performance-ipad
+      - feat/v13160-regroupement
 
 permissions:
   contents: read

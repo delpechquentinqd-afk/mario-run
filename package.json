@@ -1,8 +1,8 @@
 {
   "name": "mario-run-eps",
-  "version": "131.59.0",
+  "version": "131.60.0-rc.1",
   "private": true,
-  "description": "Mario Run EPS — sécurité des sauvegardes et restaurations",
+  "description": "Mario Run EPS — suivi pédagogique et ergonomie iPad",
   "scripts": {
     "build": "node scripts/build.cjs",
     "test": "node --test tests/*.test.cjs",
