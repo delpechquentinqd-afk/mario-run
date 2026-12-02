@@ -1,4 +1,4 @@
-# Mario Run EPS V131.60 RC1 — candidate de regroupement
+# Mario Run EPS V131.60 RC2 — candidate de publication
 
 Cette candidate regroupe les sécurités V131.59 existantes, les cartes élèves,
 le suivi individuel, le bilan de classe et des ajustements tactiles. La version
@@ -112,3 +112,21 @@ reste à confirmer. Voir [diagnostic et procédure](docs/V13160-safari-navigatio
 Le guide privé prévoit une réparation sans effacement de l'ancien essai et un
 nouveau parcours isolé à la même adresse pour V131.58 puis V131.60. Les cinq axes
 d'amélioration de RC1, les médias, calculs, sauvegardes et PDF sont préservés.
+
+## RC2 — installation propre et dernier relevé
+
+La migration V131.58 n'est plus une condition de publication. Nouveau cache et
+fragments versionnés RC2, sans effacement automatique des classes. Confirmation
+des cases vides dans la saisie, explications explicites, étape de fin récupérable
+et enregistrement des zéros réellement saisis, sans changer les règles de calcul.
+
+Le protocole prioritaire devient le lancement direct, la persistance, les
+sauvegardes, le PDF A4 hors ligne, le chrono, les rotations et leurs sons sur
+l'iPad physique. Voir [installation propre et diagnostic](docs/V13160-installation-propre.md).
+Les validations antérieures RC1 ci-dessus restent des éléments historiques.
+
+Validation RC2 : **393 tests réussis**, dont 22 cas spécifiques du dernier relevé
+et un contrôle supplémentaire du lancement neuf face aux caches V131.58/RC1.
+Les suites antérieures et les protections de restauration restent conservées.
+Les sons audibles, le toucher Safari et la nouvelle sortie PDF A4 en mode avion
+restent à confirmer sur l'iPad avant l'autorisation de publication.

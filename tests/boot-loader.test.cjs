@@ -7,8 +7,8 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const scope = 'https://mario.example.test/mario-run/';
-const cacheName = `mario-run:${encodeURIComponent('/mario-run/')}:v131-60-nav2`;
-const names = [1, 2, 3].map(i => new URL(`app-part-${i}.gz?v=13160`, scope).href);
+const cacheName = `mario-run:${encodeURIComponent('/mario-run/')}:v131-60-rc2`;
+const names = [1, 2, 3].map(i => new URL(`app-part-${i}.gz?v=13160rc2`, scope).href);
 const gzipResponse = bytes => new Response(bytes,{headers:{'Content-Type':'application/gzip'}});
 const documentText = '<!doctype html><html lang="fr"><body>Élève 🏃 · régularité</body></html>';
 
@@ -221,4 +221,11 @@ test('the loader does not inject a redirected network document or touch saved da
   const parts=compressedParts(),app=boot({noServiceWorker:true,responseFor:url=>redirectedPart(gzipResponse(parts[names.indexOf(url)]),{url})});
   await app.result;assert.equal(app.calls.open,0);assert.deepEqual(app.calls.writes,[]);
   assert.match(app.message.textContent,/connexion privée nécessaire/);
+});
+
+test('clean RC2 boot ignores V131.58 and earlier RC1 caches without importing or deleting them',async()=>{
+ const app=boot({noServiceWorker:true});
+ for(const legacy of ['mario-run:%2Fmario-run%2F:v131-58','mario-run:%2Fmario-run%2F:v131-60-nav2'])app.stored.set(legacy,new Map(names.map(name=>[name,gzipResponse(Buffer.from('obsolete'))])));
+ await app.result;assertLoaded(app);assert.deepEqual([...app.requests].sort(),[...names].sort());
+ assert.ok(app.stored.has('mario-run:%2Fmario-run%2F:v131-58'));assert.ok(app.stored.has('mario-run:%2Fmario-run%2F:v131-60-nav2'));
 });

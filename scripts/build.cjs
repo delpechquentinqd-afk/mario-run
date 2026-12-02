@@ -59,7 +59,12 @@ function reconstruct() {
   const lastTimer="  try { tickWarmupTimer(); } catch (err) { console.error('[Mario Run] tickWarmupTimer a échoué', err); }";
   html=replaceExactly(html,lastTimer,lastTimer+'\n  v158RememberSessionContext();');
   html=replaceBlock(html,'function rerender()','function banners()','session-render.js');
+  for(const name of ['reading-validation.js','validation-ui.js','session-commit.js']){
+    const old=execFileSync('git',['show',`${BASE_COMMIT}:src/${name}`],{cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trimEnd();
+    html=replaceExactly(html,old,source(name).trimEnd());
+  }
   html=replaceBlock(html,'/* V131.39 — gestion PWA : mise à jour explicite et visible. */','</script>','pwa-updates.js');
+  html=replaceExactly(html,"'seanceValidateGroup','v157CorrectReading','terrainReleveSet'","'seanceValidateGroup','v157CorrectReading','v160ConfirmMissingReading','v160CompleteMissingReading','v160ReviewLastCourse','terrainReleveSet'");
   // V131.59 : partir du rendu V131.58 ci-dessus, puis remplacer seulement
   // l'import/restauration. Les médias et frontières des deux premiers gzip restent fixes.
   const saveBefore="function save(touchData=true) {";
@@ -93,7 +98,7 @@ function reconstruct() {
   html=replaceBlock(html,'function vClassHome()','function vWelcome()','home-classes.js');
   html=replaceBlock(html,'function v157PreparationView(','function inlineSheetView(','preparation-view.js');
   html=replaceBlock(html,'function seanceEntry(','function refreshRow(','session-view.js');
-  html=replaceExactly(html,"  backupCenter: () => openSheet('backupCenter',{}),","  backupCenter: () => openSheet('backupCenter',{}),\n  v160PrepFocus: d => v160FocusPreparation(d.id),");
+  html=replaceExactly(html,"  backupCenter: () => openSheet('backupCenter',{}),","  backupCenter: () => openSheet('backupCenter',{}),\n  v160PrepFocus: d => v160FocusPreparation(d.id),\n  v160ConfirmMissingReading: (d,el) => v160ConfirmMissingReading(d,el),\n  v160CompleteMissingReading: d => v160CompleteMissingReading(d),\n  v160ReviewLastCourse: () => v160ReviewLastCourse(),");
   const bilanStart=html.indexOf('VIEWS.bilan = () => {'),bilanEnd=html.indexOf('/* ---------- Feuilles (sheets)',bilanStart);
   if(bilanStart<0||bilanEnd<=bilanStart)throw new Error('Bilan introuvable');
   const previousBilan=html.slice(bilanStart,bilanEnd);
