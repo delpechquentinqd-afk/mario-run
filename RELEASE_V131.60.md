@@ -90,7 +90,8 @@ possède une archive autonome générée par `scripts/archive-project.py`, avec 
 ressources, reconstruction, tests, documentation, sources lisibles et bundle Git.
 Les empreintes SHA-256 et la relecture ZIP sont vérifiées.
 
-La Pull Request unique déclenche aussi une archive complète dans GitHub Actions,
+Un point de sauvegarde explicite de la branche (commit marqué [archive]) déclenche
+une archive complète dans GitHub Actions, accessible depuis les contrôles de la PR,
 téléchargeable après connexion à GitHub, conservée 30 jours. Ce mécanisme de
 conservation n'est ni une publication GitHub Pages ni une Release. Conserver une
 copie du ZIP téléchargé pour un archivage durable ; la branche et ses commits

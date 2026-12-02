@@ -85,8 +85,9 @@ récupération avec pannes réelles simulées, 20 changements de relevé avec ch
 persistance après fermeture et deux exports PDF A4 natifs hors ligne. Zéro erreur
 JavaScript. Ces résultats ne remplacent pas Safari sur un iPad physique.
 
-La CI de la branche et de la PR exécute les contrôles sans déploiement. La PR génère
-une archive complète téléchargeable dans ses artefacts GitHub Actions (30 jours),
+La CI de la branche et de la PR exécute les contrôles sans déploiement. Un point de sauvegarde
+marqué [archive] génère une archive complète téléchargeable dans GitHub Actions
+(30 jours), accessible depuis les contrôles de la PR,
 sans Release, sans publication Pages et sans modification de main.
 
 [Compte rendu et validation iPad](../RELEASE_V131.60.md)

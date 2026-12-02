@@ -32,6 +32,7 @@ Les médias intégrés sont présents dans les trois gzip et la source lisible.
 
 [Notes V131.59](RELEASE_V131.59.md) · [Référence V131.58](RELEASE_V131.58.md)
 
-La PR génère une archive complète dans ses artefacts GitHub Actions, conservée
+Un commit de sauvegarde marqué [archive] génère une archive complète dans GitHub
+Actions, accessible depuis les contrôles de la PR et conservée
 30 jours et téléchargeable après connexion GitHub. Aucun déploiement Pages ou
 Release n’est effectué.
