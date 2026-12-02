@@ -89,10 +89,30 @@ function reconstruct() {
   html=replaceExactly(html,'<div class="pgrid" id="pgrid">','<div class="pgrid v160-player-grid" id="pgrid">');
   html=replaceExactly(html,'  ${playerGradesPanel(cls(),p)}\n','');
   html=replaceExactly(html,'  <div class="coins-big">🪙 ${fmtNum(coins(p))} <small>pièces disponibles</small></div>','  <div class="coins-big">🪙 ${fmtNum(coins(p))} <small>pièces disponibles</small></div>\n  ${playerGradesPanel(cls(),p)}');
+  html=replaceExactly(html,'function pCard(p) {',source('class-followup.js')+'function pCard(p) {');
+  html=replaceBlock(html,'function vClassHome()','function vWelcome()','home-classes.js');
+  html=replaceBlock(html,'function v157PreparationView(','function inlineSheetView(','preparation-view.js');
+  html=replaceBlock(html,'function seanceEntry(','function refreshRow(','session-view.js');
+  html=replaceExactly(html,"  backupCenter: () => openSheet('backupCenter',{}),","  backupCenter: () => openSheet('backupCenter',{}),\n  v160PrepFocus: d => v160FocusPreparation(d.id),");
+  const bilanStart=html.indexOf('VIEWS.bilan = () => {'),bilanEnd=html.indexOf('/* ---------- Feuilles (sheets)',bilanStart);
+  if(bilanStart<0||bilanEnd<=bilanStart)throw new Error('Bilan introuvable');
+  const previousBilan=html.slice(bilanStart,bilanEnd);
+  let bilan=replaceExactly(previousBilan,'  const sessionGrades=',"  const v160Cycles=new Map(ps.map(p=>[p.id,cycleGradeForPlayer(c,p)]));\n  const sessionGrades=");
+  bilan=replaceExactly(bilan,'cycleG=cycleGradeForPlayer(c,p), lastG=','cycleG=v160Cycles.get(p.id), lastG=');
+  bilan=replaceExactly(bilan,"<div class=\"names\">${items.length?items.join(' · '):'Aucun élève concerné'}</div>","<details class=\"v160-metric-names\"><summary>Voir les élèves concernés (${ids.length})</summary><div class=\"names\">${items.length?items.join(' · '):'Aucun élève concerné'}</div></details>");
+  bilan=replaceExactly(bilan,'${cycleGradeInfo}${classGradeInfo}','<details class="v160-grade-rules"><summary>Comprendre les moyennes et coefficients</summary>${cycleGradeInfo}${classGradeInfo}</details>');
+  bilan=replaceExactly(bilan,'📈 Bilan de classe','Repères de la dernière séance');
+  bilan=replaceExactly(bilan,'Critères de la dernière séance enregistrée, recalculés à partir des relevés renseignés :','Critères de la dernière séance, issus des compteurs enregistrés :');
+  bilan=replaceExactly(bilan,'Les élèves sans relevé saisi ne sont pas comptés.','Ces pourcentages décrivent les élèves concernés par chaque critère ; les taux par relevé figurent plus haut.');
+  bilan=replaceExactly(bilan,'    return `<div class="panel" style="margin-bottom:8px">','    return v160BilanStudentDetails(c,p,cycleG,lastG,`<div class="panel" style="margin-bottom:8px">');
+  bilan=replaceExactly(bilan,'${playerAdviceFromMetrics(x,p)}</div></div>`;','${playerAdviceFromMetrics(x,p)}</div></div>`);');
+  bilan=replaceExactly(bilan,'${classSummary}<div class="panel next-session-box">','${v160ClassLearningSummary(c,lastS,cycleClassGrade,v160Cycles)}${classSummary}<div class="panel next-session-box">');
+  bilan=replaceExactly(bilan,'${playerAdviceFromMetrics(x,p)}','${esc(playerAdviceFromMetrics(x,p))}');
+  html=replaceExactly(html,previousBilan,bilan);
   const followupStyle='<style id="v13160-pedagogical-followup">\n'+source('pedagogical-followup.css')+'</style>\n';
   html=replaceExactly(html,'</head>',followupStyle+'</head>');
   prefixByteDelta+=Buffer.byteLength(followupStyle);
-  html=html.replaceAll('PWA V131.59','PWA V131.60').replaceAll("pwa:'V131.59'","pwa:'V131.60'").replaceAll('Mario_Run_Diagnostic_V131_59.json','Mario_Run_Diagnostic_V131_60.json');
+  html=html.replaceAll('PWA V131.57','PWA V131.60').replaceAll('PWA V131.59','PWA V131.60').replaceAll("pwa:'V131.59'","pwa:'V131.60'").replaceAll('Mario_Run_Diagnostic_V131_59.json','Mario_Run_Diagnostic_V131_60.json');
   return {archived,parts,original,html,prefixByteDelta};
 }
 function buildArtifacts(){

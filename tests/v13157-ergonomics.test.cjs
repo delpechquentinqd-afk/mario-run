@@ -411,3 +411,13 @@ test('the session dock follows the measured header and releases that offset in t
 test('audio, signals, character artwork and card-rendering functions are unchanged', () => {
   assert.equal(block(html, 'function mediaAudio(', 'const TABS ='), block(original, 'function mediaAudio(', 'const TABS ='));
 });
+
+test('home highlights a preserved draft without changing navigation or saved data',()=>{
+ const h=home();h.f.c.draft={id:'draft-preserved',timer:{t0:null}};const before=plain(h.f.S);const text=h.ctx.vClassHome();assert.match(text,/Séance à reprendre/);assert.match(text,/data-a="classOpen"/);assert.deepEqual(plain(h.f.S),before);
+});
+test('preparation shortcuts keep all four sections and their original validation button',()=>{
+ const h=preparation('advanced'),text=h.ctx.VIEWS.prepa();assert.equal(actions(text).filter(a=>a==='v160PrepFocus').length,4);assert.equal(actions(text).filter(a=>a==='validatePreparation').length,1);for(const id of ['session','paddock','courses','verify'])assert.match(text,new RegExp('data-a="v160PrepFocus" data-id="'+id+'"'));
+});
+test('session shows validated reading count from the existing validation state',()=>{
+ const h=session({}),timer=h.ctx.seanceTimerEnsure(h.d);timer.validatedReleves={'0':{'0':true,'1':true}};const text=h.ctx.seanceEntry(h.c);assert.match(text,/2\/3 relevés validés pour ce groupe/);assert.match(text,/id="seance-timer-value"/);assert.match(text,/data-a="cpTarget"/);
+});

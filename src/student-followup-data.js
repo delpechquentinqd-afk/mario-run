@@ -30,7 +30,7 @@ function v160RecordedMetrics(delta){
   const attained=value(modern?'attainedReleves':'attained'),exceeded=value(modern?'exceededReleves':'exceeded');
   const regular=value(modern?'regularReleves':'regular'),walks=value(modern?'walkReleves':'walks');
   const success=attained!=null&&exceeded!=null&&attained+exceeded<=total?attained+exceeded:null;
-  return {unit:modern?'relevés':'courses',total,success,regular:regular!=null&&regular<=total?regular:null,walks,
+  return {unit:modern?'relevés':'courses',total,success,regular:regular!=null&&regular<=total?regular:null,walks:walks!=null&&walks<=total?walks:null,
     successPct:success==null?null:Math.round(success/total*100),regularPct:regular==null||regular>total?null:Math.round(regular/total*100)};
 }
 function v160PlayerFollowup(c,p,cycle=cycleGradeForPlayer(c,p)){

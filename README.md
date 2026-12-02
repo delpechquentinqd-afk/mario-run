@@ -6,9 +6,10 @@ Branche unique `feat/v13160-regroupement`, issue de la V131.58 publique
 La V131.59 existante est intégrée : sauvegardes et restaurations sécurisées,
 formats anciens compatibles et état précédent récupérable. Les cartes et le suivi
 individuel affichent les moyennes et montants enregistrés sans changer les barèmes.
-Le bilan et l'ergonomie sont finalisés par lots sur cette même branche.
+Le bilan collectif, les détails repliables et les repères tactiles complètent ce
+regroupement, sur cette même branche.
 
-[Analyse, lots et validations](docs/V13160-regroupement.md)
+[Fonctionnalités et validation Safari iPad](RELEASE_V131.60.md) · [Analyse et lots](docs/V13160-regroupement.md)
 
 Avec Node >=20 et l'historique Git local :
 
@@ -30,3 +31,7 @@ local. Voir RESTAURER_SOURCES.txt dans l'archive pour une reconstruction sans Gi
 Les médias intégrés sont présents dans les trois gzip et la source lisible.
 
 [Notes V131.59](RELEASE_V131.59.md) · [Référence V131.58](RELEASE_V131.58.md)
+
+La PR génère une archive complète dans ses artefacts GitHub Actions, conservée
+30 jours et téléchargeable après connexion GitHub. Aucun déploiement Pages ou
+Release n’est effectué.

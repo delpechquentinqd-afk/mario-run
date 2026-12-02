@@ -16,8 +16,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm run check
       - run: npm test
+      - name: Préparer l'archive complète de validation
+        if: github.event_name == 'pull_request'
+        run: python scripts/archive-project.py V13160-RC1
+      - name: Conserver l'archive téléchargeable
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mario_Run_EPS_V13160_RC1_SOURCES_COMPLETES
+          path: |
+            output/Mario_Run_EPS_V13160-RC1_SOURCES_COMPLETES.zip
+            output/Mario_Run_EPS_V13160-RC1_SOURCES_COMPLETES.zip.sha256
+            output/Mario_Run_EPS_V13160-RC1_SOURCES_COMPLETES.zip.json
+          compression-level: 0
+          retention-days: 30

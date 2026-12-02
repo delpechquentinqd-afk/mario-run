@@ -60,3 +60,33 @@ Essai Chromium tactile du lot 2 : 35 cartes, orientations 768 × 1024 et
 d'état, historique, fermeture/réouverture avec brouillon conservé, relance et
 PDF A4 natif hors ligne (866 907 octets). Zéro erreur JavaScript. Safari
 physique reste à vérifier.
+
+## Lot 3 — bilan collectif et ergonomie
+
+Les notes proviennent toujours du moteur existant. Une synthèse de classe distingue
+moyenne, objectifs réussis, régularité et marche, avec dénominateurs et couverture.
+Les résultats sans compteurs détaillés ne sont pas convertis en zéros. Les données
+anciennes en courses ne sont pas agrégées avec les relevés récents. Les catégories
+rendent visibles les résultats manquants, notes provisoires, exclusions et pénalités.
+Le seuil de suivi renforcé est repris de l'accueil existant.
+
+Les 35 bilans élèves se déplient individuellement et conservent leurs détails et
+critères éditables. Les listes de noms par critère et l'explication des coefficients
+sont repliables. Les conseils textuels sont échappés à l'affichage, sans modification
+de leur contenu pédagogique ni du moteur qui les produit.
+
+L'accueil signale le brouillon, la préparation dispose de quatre raccourcis vers
+les sections existantes, et la séance montre le nombre de relevés validés pour le
+groupe. Les actions de validation, minuteurs et saisies ne sont pas réécrits.
+
+Contrôles finaux : **347 tests**, vérification des artefacts et des espaces Git,
+parcours Chromium tactile de 35 élèves dans les deux orientations, sauvegarde et
+récupération avec pannes réelles simulées, 20 changements de relevé avec chrono,
+persistance après fermeture et deux exports PDF A4 natifs hors ligne. Zéro erreur
+JavaScript. Ces résultats ne remplacent pas Safari sur un iPad physique.
+
+La CI de la branche et de la PR exécute les contrôles sans déploiement. La PR génère
+une archive complète téléchargeable dans ses artefacts GitHub Actions (30 jours),
+sans Release, sans publication Pages et sans modification de main.
+
+[Compte rendu et validation iPad](../RELEASE_V131.60.md)
