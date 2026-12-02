@@ -125,6 +125,7 @@ function buildArtifacts(){
   const start=loader.indexOf('<script>'),end=loader.indexOf('</script>',start);
   if(start<0||end<=start)throw new Error('Chargeur de référence introuvable.');
   loader=replaceExactly(loader,loader.slice(start+8,end),'\n'+source('boot-loader.js'));
+  loader=replaceExactly(loader,'<meta charset="utf-8">','<meta charset="utf-8"><meta name="mario-run-shell" content="13160">');
   artifacts.set('index.html',Buffer.from(loader));
   artifacts.set('sw.js',Buffer.from(source('service-worker.js')));
   return {...reconstructed,artifacts};

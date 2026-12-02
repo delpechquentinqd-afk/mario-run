@@ -70,6 +70,7 @@ function v158PwaWorkerMessage(worker, data) {
 }
 function v158PwaUpdateError(error) {
   if (error?.message === 'SESSION_ACTIVE') return 'La séance a repris. Termine-la avant de réessayer la mise à jour.';
+  if (error?.message === 'CACHE_NOT_READY') return 'La nouvelle version n’est pas entièrement disponible. Reconnecte Safari et vérifie la connexion privée, puis réessaie. La version actuelle reste ouverte.';
   if (error?.message === 'OTHER_WINDOWS_OPEN') return 'Ferme les autres onglets Mario Run, puis réessaie la mise à jour.';
   if (error?.message === 'STORAGE_UNAVAILABLE') return 'Les données doivent être enregistrées avant la mise à jour. Exporte une sauvegarde, puis réessaie.';
   return 'La mise à jour reste disponible. Les données n’ont pas été rechargées ; réessaie après leur enregistrement.';

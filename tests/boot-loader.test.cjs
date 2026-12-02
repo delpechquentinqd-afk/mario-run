@@ -7,8 +7,9 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const scope = 'https://mario.example.test/mario-run/';
-const cacheName = `mario-run:${encodeURIComponent('/mario-run/')}:v131-60`;
+const cacheName = `mario-run:${encodeURIComponent('/mario-run/')}:v131-60-nav2`;
 const names = [1, 2, 3].map(i => new URL(`app-part-${i}.gz?v=13160`, scope).href);
+const gzipResponse = bytes => new Response(bytes,{headers:{'Content-Type':'application/gzip'}});
 const documentText = '<!doctype html><html lang="fr"><body>Élève 🏃 · régularité</body></html>';
 
 function compressedParts(text = documentText) {
@@ -26,7 +27,7 @@ function boot({ warm = false, install = false, stalledInstall = false, pendingRe
   const calls = { register: 0, open: 0, close: 0, writes: [] };
   let nextTimer = 1, installationFinished = false;
   const absolute = value => new URL(typeof value === 'string' ? value : value.url, scope).href;
-  const seed = () => stored.set(cacheName, new Map(names.map((name, i) => [name, new Response(parts[i])])));
+  const seed = () => stored.set(cacheName, new Map(names.map((name, i) => [name, gzipResponse(parts[i])])));
   if (warm) seed();
   const caches = {
     async open(name) {
@@ -95,7 +96,7 @@ function boot({ warm = false, install = false, stalledInstall = false, pendingRe
       const url = absolute(request); requests.push(url);
       if (responseFor) return responseFor(url);
       const index = names.indexOf(url);
-      return index < 0 ? new Response('missing', { status: 404 }) : new Response(parts[index]);
+      return index < 0 ? new Response('missing', { status: 404 }) : gzipResponse(parts[index]);
     },
   });
   const result = vm.runInContext(readFileSync(path.join(root, 'src/boot-loader.js'), 'utf8'), context, { filename: 'actual-boot-loader.js' });
@@ -151,7 +152,7 @@ test('a browser without service workers keeps the legacy network/decompression p
 test('an unrelated or old cache cannot supply code to this release', async () => {
   const app = boot({ noServiceWorker: true });
   const obsolete = compressedParts('<html><body>Obsolete code from another PWA</body></html>');
-  app.stored.set('mario-run:another-path:v131-57', new Map(names.map((name, i) => [name, new Response(obsolete[i])])));
+  app.stored.set('mario-run:another-path:v131-57', new Map(names.map((name, i) => [name, gzipResponse(obsolete[i])])));
   await app.result;
   assertLoaded(app);
   assert.deepEqual([...app.requests].sort(), [...names].sort());
@@ -193,7 +194,7 @@ test('a missing network fragment shows the boot error and never replaces the doc
   const parts = compressedParts();
   const app = boot({ noServiceWorker: true, responseFor: url => {
     const index = names.indexOf(url);
-    return index === 1 ? new Response('missing', { status: 404 }) : new Response(parts[index]);
+    return index === 1 ? new Response('missing', { status: 404 }) : gzipResponse(parts[index]);
   } });
   await app.result;
   assert.deepEqual(app.calls.writes, []);
@@ -201,4 +202,23 @@ test('a missing network fragment shows the boot error and never replaces the doc
   assert.equal(app.message.className, 'err');
   assert.match(app.message.textContent, /Impossible de charger Mario Run/);
   assert.match(app.message.textContent, /app-part-2\.gz/);
+});
+
+function redirectedPart(response,{redirected=true,url='',type='basic'}={}){
+  const clone=response.clone.bind(response);
+  Object.defineProperties(response,{redirected:{value:redirected},url:{value:url},type:{value:type},clone:{value:()=>redirectedPart(clone(),{redirected,url,type})}});return response;
+}
+for(const kind of ['redirected','wrong-url','opaque','login-html']){
+  test(`the loader refuses a cached ${kind} fragment and safely retries the network`,async()=>{
+    const app=boot({warm:true,noServiceWorker:true});
+    const response=kind==='login-html'?new Response('<html>Sign in</html>',{headers:{'Content-Type':'application/gzip'}}):gzipResponse(compressedParts()[1]);
+    app.stored.get(cacheName).set(names[1],redirectedPart(response,{redirected:kind==='redirected',url:kind==='wrong-url'?'https://auth.example.test/login':names[1],type:kind==='opaque'?'opaque':'basic'}));
+    await app.result;assertLoaded(app);assert.deepEqual([...app.requests].sort(),[...names].sort());
+  });
+}
+
+test('the loader does not inject a redirected network document or touch saved data',async()=>{
+  const parts=compressedParts(),app=boot({noServiceWorker:true,responseFor:url=>redirectedPart(gzipResponse(parts[names.indexOf(url)]),{url})});
+  await app.result;assert.equal(app.calls.open,0);assert.deepEqual(app.calls.writes,[]);
+  assert.match(app.message.textContent,/connexion privée nécessaire/);
 });

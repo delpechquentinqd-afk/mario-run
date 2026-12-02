@@ -9,19 +9,37 @@ const source = name => readFileSync(path.join(root, 'src', name), 'utf8');
 const plain = value => JSON.parse(JSON.stringify(value));
 
 // Execute the real worker with the browser's asynchronous event and cache
-// semantics. A failed addAll is atomic; each CacheStorage namespace is shared
+// semantics. The prior version stays intact when a new install fails; each CacheStorage namespace is shared
 // between the two test scopes just as it is for two paths on one origin.
-function worker({ scope = 'https://mario.example.test/mario-run/', storage = new Map(), network } = {}) {
+function shellResponse(url) {
+  const path = new URL(url).pathname;
+  if (path.endsWith('.gz')) return new Response(new Uint8Array([31,139,8,0]), {headers:{'Content-Type':'application/gzip'}});
+  if (path.endsWith('.png')) return new Response('png', {headers:{'Content-Type':'image/png'}});
+  if (path.endsWith('.json')) return Response.json({name:'Mario Run',icons:[]});
+  return new Response('<!doctype html><meta name="mario-run-shell" content="13160"><div id="boot">DecompressionStream</div><!--shell:'+url+'-->', {headers:{'Content-Type':'text/html'}});
+}
+function responseMetadata(response, {redirected=false, url='', type='basic'}={}) {
+  const clone=response.clone.bind(response);
+  Object.defineProperties(response,{redirected:{value:redirected},url:{value:url},type:{value:type},clone:{value:()=>responseMetadata(clone(),{redirected,url,type})}});
+  return response;
+}
+// WebKit navigation constraint, simulated explicitly rather than claiming that
+// the Node runtime is a physical Safari browser.
+function safariNavigation(response) {
+  if(response.redirected || ['opaqueredirect','opaque'].includes(response.type))throw new Error('Response served by service worker has redirections');
+  return response;
+}
+function worker({ scope = 'https://mario.example.test/mario-run/', storage = new Map(), network, code=source('service-worker.js') } = {}) {
   const handlers = new Map(), requests = [], deleted = [];
   const counts = { skipWaiting: 0, claim: 0, globalMatch: 0 };
   let now = 1794050000000;
   let clients = [{ id: 'teacher-tab', url: new URL('index.html', scope).href, type: 'window' }];
   class ClockDate extends Date { static now() { return now; } }
-  let fetchImpl = network || (async url => new Response(`shell:${url}`));
+  let fetchImpl = network || (async url => shellResponse(url));
   const absolute = request => new URL(typeof request === 'string' ? request : request.url, scope).href;
-  const fetch = async request => {
+  const fetch = async (request, options) => {
     const url = absolute(request); requests.push(url);
-    return fetchImpl(url, request);
+    return fetchImpl(url, request, options);
   };
   const open = async name => {
     if (!storage.has(name)) storage.set(name, new Map());
@@ -60,8 +78,8 @@ function worker({ scope = 'https://mario.example.test/mario-run/', storage = new
       const list = handlers.get(type) || []; list.push(handler); handlers.set(type, list);
     },
   };
-  const context = vm.createContext({ self, caches, fetch, URL, Request, Response, console, Promise, Date: ClockDate, crypto: { randomUUID: () => 'synthetic-update-ticket' } });
-  vm.runInContext(source('service-worker.js'), context, { filename: 'actual-service-worker.js' });
+  const context = vm.createContext({ self, caches, fetch, URL, Request, Response, Headers, console, Promise, Date: ClockDate, crypto: { randomUUID: () => 'synthetic-update-ticket' } });
+  vm.runInContext(code, context, { filename: 'actual-service-worker.js' });
   async function dispatch(type, input = {}) {
     let response;
     const waits = [];
@@ -117,8 +135,8 @@ test('worker precaches the complete shell without activating an update automatic
 test('a failed new precache preserves the previous complete legacy cache', async () => {
   const old = new Map([['https://mario.example.test/mario-run/index.html', new Response('legacy offline shell')]]);
   const storage = new Map([['mario-run-v131-57', old]]);
-  const w = worker({ storage, network: async url => new Response(url.includes('app-part-2.gz') ? 'missing' : 'new shell', { status: url.includes('app-part-2.gz') ? 503 : 200 }) });
-  await assert.rejects(w.dispatch('install'), /503|cache|fetch|precache|précache/i);
+  const w = worker({ storage, network: async url => url.includes('app-part-2.gz') ? new Response('missing',{status:503}) : shellResponse(url) });
+  await assert.rejects(w.dispatch('install'), /503|cache|fetch|precache|précache|UNSAFE_APP_SHELL/i);
   assert.equal(await old.get('https://mario.example.test/mario-run/index.html').clone().text(), 'legacy offline shell');
   assert.ok(storage.has('mario-run-v131-57'));
   assert.equal(w.counts.skipWaiting, 0);
@@ -134,7 +152,7 @@ for (const outage of ['HTTP 503', 'network rejection']) {
     });
     const response = await w.dispatch('fetch', { request: w.request('./', 'navigate') });
     assert.equal(response.status, 200);
-    assert.match(await response.text(), /^shell:/);
+    assert.match(await response.text(), /shell:/);
     assert.equal(w.counts.globalMatch, 0, 'Fallback belongs to this worker cache rather than every cache on the origin.');
   });
 }
@@ -155,7 +173,7 @@ test('cached resources are selected from the current cache, ignoring an unrelate
   storage.get('unrelated-site-cache').set(currentUrl, new Response('stale unrelated bytes'));
   w.setNetwork(async () => { throw new Error('offline'); });
   const response = await w.dispatch('fetch', { request: w.request(currentUrl) });
-  assert.match(await response.text(), /^shell:/);
+  assert.deepEqual([...new Uint8Array(await response.arrayBuffer())],[31,139,8,0]);
   assert.equal(w.counts.globalMatch, 0);
   assert.ok(actual);
   assert.ok(storage.has('unrelated-site-cache'));
@@ -245,7 +263,7 @@ test('another application path cannot prepare an update or count as this scope s
   assert.equal(allowed.ok, true);
 });
 
-test('legacy cache entries migrate only after the new shell is complete and preserve another path', async () => {
+test('activation retains previous own and legacy caches for recovery, including another path', async () => {
   const scope = 'https://mario.example.test/mario-run/';
   const ownIndex = new URL('index.html', scope).href, otherIndex = 'https://mario.example.test/another-app/index.html', nestedIndex = new URL('preview/index.html', scope).href;
   const legacy = new Map([[ownIndex, new Response('old own')], [otherIndex, new Response('other app')], [nestedIndex, new Response('nested preview')]]);
@@ -254,7 +272,7 @@ test('legacy cache entries migrate only after the new shell is complete and pres
   await w.dispatch('install');
   assert.ok(legacy.has(ownIndex), 'Installation alone does not delete the working previous cache.');
   await w.dispatch('activate');
-  assert.equal(legacy.has(ownIndex), false);
+  assert.equal(legacy.has(ownIndex), true, 'Keep the previous working loader until physical validation is complete.');
   assert.equal(await legacy.get(otherIndex).text(), 'other app');
   assert.equal(await legacy.get(nestedIndex).text(), 'nested preview');
   assert.ok(storage.has('mario-run-v131-57'), 'Shared legacy caches remain while another scope still owns entries.');
@@ -552,4 +570,109 @@ test('the actual homeClasses view permits update after pausing while its previou
     state.classes[0].draft.timer.t0=123;
     assert.equal(app.context.v158PwaSessionActive(state,app.view),true,'A timer still running remains protected even at home.');
   } finally {app.close();}
+});
+
+for (const redirected of [true,false]) {
+  test(`installation rejects an authentication document even when HTTP succeeds (redirected=${redirected})`, async () => {
+    const oldName='mario-run:%2Fmario-run%2F:v131-58', old=new Map([[scopeIndex(),new Response('working previous version')]]);
+    const w=worker({storage:new Map([[oldName,old]]),network:async url=>responseMetadata(new Response('<html><title>Sign in</title></html>',{headers:{'Content-Type':'text/html'}}),{redirected,url:redirected?'https://auth.example.test/signin':url})});
+    await assert.rejects(w.dispatch('install'),/UNSAFE_APP_SHELL/);
+    assert.equal(w.counts.skipWaiting,0); assert.equal(w.counts.claim,0);
+    assert.equal(await old.get(scopeIndex()).clone().text(),'working previous version');
+    const status=(await w.message({type:'MARIO_RUN_CACHE_STATUS'}))[0];assert.equal(status.ready,false);
+  });
+}
+function scopeIndex(){return 'https://mario.example.test/mario-run/index.html';}
+
+test('canonical precache avoids a potentially redirected ./ and uses redirect=error for every resource',async()=>{
+  const options=[];
+  const w=worker({network:async(url,request,init)=>{options.push(init);return responseMetadata(shellResponse(url),{url});}});
+  await w.dispatch('install');
+  assert.ok(!w.requests.includes(w.scope));assert.equal(w.requests.filter(url=>url===scopeIndex()).length,1);
+  assert.ok(options.every(init=>init.redirect==='error'&&init.credentials==='same-origin'));
+  const entries=[...w.storage.values()][0];
+  const alias=entries.get(w.scope);assert.equal(alias.redirected,false);assert.equal(alias.url,'');
+});
+
+for(const unsafe of ['redirected','wrong-origin','wrong-path','opaque','opaqueredirect','auth-at-index']){
+  test(`cached ${unsafe} cannot become a Safari startup page or authorize an update`,async()=>{
+    const w=worker();await w.dispatch('install');
+    const entries=[...w.storage.values()][0];
+    for(const url of [w.scope,scopeIndex()]){
+      const response=unsafe==='auth-at-index'?new Response('<html>Connexion privée</html>',{headers:{'Content-Type':'text/html'}}):shellResponse(url);
+      entries.set(url,responseMetadata(response,{redirected:unsafe==='redirected',url:unsafe==='wrong-origin'?'https://auth.example.test/':unsafe==='wrong-path'?new URL('signin',w.scope).href:url,type:['opaque','opaqueredirect'].includes(unsafe)?unsafe:'basic'}));
+    }
+    w.setNetwork(async()=>{throw Error('offline');});
+    const prepared=(await w.message({type:'PREPARE_UPDATE',confirmed:true}))[0];assert.equal(prepared.code,'CACHE_NOT_READY');
+    await w.dispatch('activate');assert.equal(w.counts.claim,0);
+    const response=safariNavigation(await w.dispatch('fetch',{request:{...w.request('./','navigate'),redirect:'manual'}}));
+    assert.equal(response.status,503);assert.match(await response.text(),/Ne supprime pas les données/);
+  });
+}
+
+test('a validated canonical cache is synthesized without URL history or network encoding for WebKit navigation',async()=>{
+  const w=worker();await w.dispatch('install');
+  const entries=[...w.storage.values()][0], original=shellResponse(scopeIndex());
+  original.headers.set('Content-Encoding','gzip');original.headers.set('Content-Length','123');original.headers.set('Refresh','0; url=/signin');
+  entries.set(scopeIndex(),responseMetadata(original,{url:scopeIndex()}));
+  w.setNetwork(async()=>{throw Error('offline');});
+  const response=safariNavigation(await w.dispatch('fetch',{request:{...w.request('./','navigate'),redirect:'manual'}}));
+  assert.equal(response.status,200);assert.equal(response.url,'');assert.equal(response.redirected,false);
+  for(const name of ['Content-Encoding','Content-Length','Refresh'])assert.equal(response.headers.get(name),null);
+  assert.match(await response.text(),/mario-run-shell/);
+});
+
+test('network authentication redirects are neither cached nor returned as navigation responses',async()=>{
+  const w=worker({network:async()=>Response.redirect('https://auth.example.test/signin',302)});
+  const response=safariNavigation(await w.dispatch('fetch',{request:w.request('./','navigate')}));
+  assert.equal(response.status,503);
+  assert.equal([...w.storage.values()][0].size,0);
+  assert.match(await response.text(),/mario-run-online=1/);
+  const networkCount=w.requests.length;
+  assert.equal(await w.dispatch('fetch',{request:w.request('./index.html?mario-run-online=1','navigate')}),undefined,'Explicit top-level recovery lets the browser perform real authentication.');
+  assert.equal(w.requests.length,networkCount);
+});
+
+test('a successful HTTP login page or redirected gzip does not complete the installation',async()=>{
+  for(const kind of ['html','redirect']){
+    const w=worker({network:async url=>url.endsWith('app-part-2.gz?v=13160')?(kind==='html'?new Response('<html>Sign in</html>',{headers:{'Content-Type':'application/gzip'}}):responseMetadata(shellResponse(url),{url,redirected:true})):shellResponse(url)});
+    await assert.rejects(w.dispatch('install'),/UNSAFE_APP_SHELL/);
+    const ready=(await w.message({type:'MARIO_RUN_CACHE_STATUS'}))[0];assert.equal(ready.ready,false);
+    assert.equal(w.counts.skipWaiting,0);
+  }
+});
+
+test('confirmed activation keeps the old functional cache and serves an offline Safari-safe document',async()=>{
+  const name='mario-run:%2Fmario-run%2F:v131-58',previous=new Map([[scopeIndex(),new Response('version 13158')]]);
+  const w=worker({storage:new Map([[name,previous]])});await w.dispatch('install');
+  assert.equal(w.counts.skipWaiting,0);assert.equal(w.counts.claim,0);
+  const prepared=(await w.message({type:'PREPARE_UPDATE',confirmed:true}))[0];
+  await w.message({type:'SKIP_WAITING',confirmed:true,token:prepared.token});await w.dispatch('activate');
+  assert.equal(w.counts.skipWaiting,1);assert.equal(w.counts.claim,1);assert.equal(w.storage.get(name),previous);
+  w.setNetwork(async()=>{throw Error('offline');});
+  const response=safariNavigation(await w.dispatch('fetch',{request:w.request('./','navigate')}));assert.equal(response.status,200);
+  assert.equal(await previous.get(scopeIndex()).text(),'version 13158');
+});
+
+test('unsafe waiting shell leaves the application open after saving, with no activation or reload',async()=>{
+  const app=application({state:{classes:[{draft:{timer:{t0:null,acc:7500},e:{p1:{cp:[[3,null,null]]}}}}]}});
+  const before=plain(app.state);
+  try{
+    app.worker.postMessage=(data,ports)=>{app.messages.push(plain(data));ports[0].postMessage({ok:false,code:'CACHE_NOT_READY'});};
+    app.request();await app.confirm();
+    assert.deepEqual(app.messages.map(m=>m.type),['PREPARE_UPDATE']);assert.equal(app.counts.reload,0);
+    assert.equal(app.pending.applying,false);assert.equal(app.info.updateReady,true);assert.deepEqual(plain(app.state),before);
+    assert.match(app.toasts.at(-1),/connexion privée/);
+  }finally{app.close();}
+});
+
+// The pinned RC1 really exhibited this failure path; retain this reproduction
+// when the branch moves so the regression cannot silently disappear.
+test('original RC1 reproduces the reported Safari failure with a followed same-origin redirect',async()=>{
+  const code=require('node:child_process').execFileSync('git',['show','eaf372c732c63c134c19ff209fea3741bc0001e7:sw.js'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  const w=worker({code,network:async url=>responseMetadata(shellResponse(url),{url:scopeIndex(),redirected:true})});
+  await w.dispatch('install');
+  const response=await w.dispatch('fetch',{request:{...w.request('./','navigate'),redirect:'manual'}});
+  assert.equal(response.redirected,true);
+  assert.throws(()=>safariNavigation(response),/Response served by service worker has redirections/);
 });

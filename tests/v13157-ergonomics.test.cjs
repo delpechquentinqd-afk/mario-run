@@ -74,7 +74,7 @@ test('V131.57 preserves every embedded asset and the card definitions', () => {
   assert.equal(block(html, 'const DEFAULT_CARDS =', 'const DURS ='), block(original, 'const DEFAULT_CARDS =', 'const DURS ='));
 });
 
-test('the loader shell and manifest stay unchanged while V131.59 delivers its reviewed boot and offline worker', () => {
+test('the loader presentation and manifest stay unchanged while the worker verifies its boot marker', () => {
   const loader = readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(loader, /v=13160/);
@@ -83,7 +83,8 @@ test('the loader shell and manifest stay unchanged while V131.59 delivers its re
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0][1].trim(), source('boot-loader.js').trim());
   const withoutScript = document => document.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/g, '$1$2');
-  assert.equal(withoutScript(loader), withoutScript(baseline('index.html').toString('utf8')));
+  assert.equal(loader.split('<meta name="mario-run-shell" content="13160">').length,2);
+  assert.equal(withoutScript(loader).replace('<meta name="mario-run-shell" content="13160">',''), withoutScript(baseline('index.html').toString('utf8')));
   assert.equal(sw.trim(), source('service-worker.js').trim());
   assert.equal(readFileSync(path.join(root, 'manifest.json'), 'utf8'), baseline('manifest.json').toString('utf8'));
 });

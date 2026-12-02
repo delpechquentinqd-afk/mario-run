@@ -96,3 +96,19 @@ téléchargeable après connexion à GitHub, conservée 30 jours. Ce mécanisme 
 conservation n'est ni une publication GitHub Pages ni une Release. Conserver une
 copie du ZIP téléchargé pour un archivage durable ; la branche et ses commits
 restent la sauvegarde Git du travail.
+
+## Correctif Safari nav2 — reprise de validation
+
+L'erreur « Response served by service worker has redirections » est reproduite
+avec le worker RC1 et une réponse suivie. Le worker corrigé utilise un index
+canonique marqué, refuse les réponses de connexion/redirigées et fournit une
+réponse de navigation sans historique d'URL. Activation volontaire, sauvegarde
+préalable et protection des séances restent en place. Les anciens caches sont
+conservés, aucune base IndexedDB n'est migrée ou supprimée.
+
+**367 tests réussis** (347 existants + 20 nouveaux), reconstruction et contrôle des
+artefacts. Les restrictions WebKit sont simulées, la reprise sur Safari physique
+reste à confirmer. Voir [diagnostic et procédure](docs/V13160-safari-navigation.md).
+Le guide privé prévoit une réparation sans effacement de l'ancien essai et un
+nouveau parcours isolé à la même adresse pour V131.58 puis V131.60. Les cinq axes
+d'amélioration de RC1, les médias, calculs, sauvegardes et PDF sont préservés.
