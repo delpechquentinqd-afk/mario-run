@@ -7,8 +7,8 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const scope = 'https://mario.example.test/mario-run/';
-const cacheName = `mario-run:${encodeURIComponent('/mario-run/')}:v131-58`;
-const names = [1, 2, 3].map(i => new URL(`app-part-${i}.gz?v=13158`, scope).href);
+const cacheName = `mario-run:${encodeURIComponent('/mario-run/')}:v131-59`;
+const names = [1, 2, 3].map(i => new URL(`app-part-${i}.gz?v=13159`, scope).href);
 const documentText = '<!doctype html><html lang="fr"><body>Élève 🏃 · régularité</body></html>';
 
 function compressedParts(text = documentText) {

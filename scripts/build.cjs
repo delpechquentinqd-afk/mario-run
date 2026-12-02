@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// V131.57 published source is the immutable baseline. V131.58 changes only
-// loading, PWA lifecycle, storage error handling and session rendering.
+// Immutable V131.57 build baseline; retain the validated V131.58 layer,
+// then apply only V131.59 backup/restore safety changes.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -60,6 +60,28 @@ function reconstruct() {
   html=replaceExactly(html,lastTimer,lastTimer+'\n  v158RememberSessionContext();');
   html=replaceBlock(html,'function rerender()','function banners()','session-render.js');
   html=replaceBlock(html,'/* V131.39 — gestion PWA : mise à jour explicite et visible. */','</script>','pwa-updates.js');
+  // V131.59 : partir du rendu V131.58 ci-dessus, puis remplacer seulement
+  // l'import/restauration. Les médias et frontières des deux premiers gzip restent fixes.
+  const saveBefore="function save(touchData=true) {";
+  const saveAfter=saveBefore+"\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;";
+  html=replaceExactly(html,saveBefore,saveAfter);
+  prefixByteDelta+=Buffer.byteLength(saveAfter)-Buffer.byteLength(saveBefore);
+  html=replaceBlock(html,'function cloneJson(','function backupDateTime(','backup-codec.js');
+  html=replaceBlock(html,'function applyFullBackup(','async function restoreBackupText(','backup-restore.js');
+  const importStart=html.indexOf("$('#import-file').addEventListener('change', e => {");
+  const importEnd=html.indexOf('/* ---------- Import de listes',importStart);
+  if(importStart<0||importEnd<=importStart)throw new Error('Import de sauvegarde introuvable');
+  html=replaceExactly(html,html.slice(importStart,importEnd),"$('#import-file').addEventListener('change', e => {const file=e.target.files[0];e.target.value='';if(file)v159RestoreFile(file);});\n\n");
+  const localAction=html.match(/^  localSnapshotRestore: [^\n]+$/m)?.[0];
+  if(!localAction)throw new Error('Action de copie locale introuvable');
+  html=replaceExactly(html,localAction,'  localSnapshotRestore: () => v159RestoreLocalSnapshot(),');
+  const diagStart=html.indexOf('  diagRestoreIDB:async()=>');
+  const diagEnd=html.indexOf('  undoLast:',diagStart);
+  if(diagStart<0||diagEnd<=diagStart)throw new Error('Action de secours introuvable');
+  html=replaceExactly(html,html.slice(diagStart,diagEnd),'  diagRestoreIDB: () => v159RestoreMirror(),\n');
+  html=replaceExactly(html,"  backupCenter: () => openSheet('backupCenter',{}),","  backupCenter: () => openSheet('backupCenter',{}),\n  restorePreviousBackup: () => v159RestorePrevious(),");
+  html=replaceExactly(html,'<button class="btn btn-ghost block" data-a="pasteBackup">','<button class="btn btn-ghost block" style="min-height:48px;margin-bottom:10px" data-a="restorePreviousBackup">↶ Retrouver l’état avant la dernière restauration</button>\n    <button class="btn btn-ghost block" data-a="pasteBackup">');
+  html=html.replaceAll('PWA V131.58','PWA V131.59').replaceAll("pwa:'V131.58'","pwa:'V131.59'").replaceAll('Mario_Run_Diagnostic_V131_58.json','Mario_Run_Diagnostic_V131_59.json');
   return {archived,parts,original,html,prefixByteDelta};
 }
 function buildArtifacts(){
@@ -82,7 +104,7 @@ function main(args=process.argv.slice(2)){
   if(args.includes('--extract')){
     const dir=path.join(ROOT,'work');fs.mkdirSync(dir,{recursive:true});
     fs.writeFileSync(path.join(dir,'app-v13157.html'),original);
-    fs.writeFileSync(path.join(dir,'app-v13158.html'),html);
+    fs.writeFileSync(path.join(dir,'app-v13159.html'),html);
   }
   for(const [name,content] of artifacts){
     const destination=path.join(ROOT,name), current=fs.existsSync(destination)?fs.readFileSync(destination):null;
@@ -91,7 +113,7 @@ function main(args=process.argv.slice(2)){
     if(check)throw new Error(`${name} n’est pas à jour : exécuter npm run build.`);
     fs.writeFileSync(destination,content);
   }
-  process.stdout.write(check?'Artefacts V131.58 vérifiés.\n':'Artefacts V131.58 reconstruits.\n');
+  process.stdout.write(check?'Artefacts V131.59 vérifiés.\n':'Artefacts V131.59 reconstruits.\n');
 }
 module.exports={BASE_COMMIT,PART_NAMES,baselineFile,replaceExactly,reconstruct,buildArtifacts,main};
 if(require.main===module){try{main();}catch(error){process.stderr.write(`${error.message}\n`);process.exitCode=1;}}

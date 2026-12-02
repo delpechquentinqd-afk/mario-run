@@ -1,45 +1,33 @@
-# Mario Run EPS — préparation V131.58
+# Mario Run EPS — préparation V131.59
 
-La V131.58 part de la V131.57 publiée sur main (`2da654a`). Elle est préparée sur
-`feat/v131.58-performance-ipad`, sans fusion ni publication.
+Développement local sur `feat/v131.59-backup-safety`, à partir de la V131.58
+publiée (`2634687879c758cfb4668728fd8adbbaff7ed343`). Main et GitHub Pages
+ne sont pas modifiés. Aucun push ni Pull Request créé.
 
-## Changements ciblés
+La V131.59 sécurise les sauvegardes et restaurations : contrôles communs, aperçu
+détaillé, copie par défaut en cas de conflit de classe, confirmation explicite des
+remplacements et écriture avec conservation durable de l'état précédent. Les
+anciens formats et schémas de travail restent compatibles.
 
-- Un seul téléchargement des trois archives à la première installation ; une
-  réouverture depuis le cache n’attend plus la recherche réseau du service worker.
-- Mise à jour explicitement confirmée après enregistrement, sans activation ou
-  rechargement automatique pendant une séance. Les brouillons en pause peuvent
-  être conservés lors d’une actualisation depuis l’accueil.
-- Cache isolé par chemin, navigation depuis le cache de la version active et
-  conservation de l’ancienne installation si le nouveau précache échoue.
-- Rejet fiable des erreurs/abandons IndexedDB, sans retarder l’écriture principale.
-- Rafraîchissement de la saisie conservant en-tête, navigation et personnages ;
-  hauteur d’en-tête suivie par ResizeObserver avec repli compatible.
-- Suppression des deux textes parasites `\n`, sans modifier les styles anciens.
+Les fonctions sont dans `src/backup-codec.js` et `src/backup-restore.js`. Le moteur
+de reconstruction existant conserve son socle technique immuable V131.57 et les
+améliorations validées de V131.58 ; les contrôles comparent aussi directement
+l'application à la V131.58 publiée. Aucun retour à une ancienne version.
 
-Calculs, montants, régularité, bonus/malus, crédits, personnages, cartes, médias,
-animations, sons et PDF restent protégés par comparaison au socle. Les clés de
-stockage, schéma 4 et enveloppes de sauvegarde 2 restent inchangés.
-
-## Sources et contrôles
-
-`scripts/build.cjs` relit les archives du commit V131.57 fixé ci-dessus. Les
-nouvelles fonctions sont maintenues dans `src/boot-loader.js`, `service-worker.js`,
-`pwa-updates.js`, `primary-storage-write.js`, `header-layout.js` et
-`session-render.js`. Le fragment gzip intermédiaire reste identique ; le premier
-intègre uniquement les deux retraits de texte et le traitement d’erreur IndexedDB.
-Les autres sources existantes restent couvertes par les tests de conservation.
-
-Avec Node 20 ou supérieur, sans dépendances d’exécution à installer :
+Avec Node >= 20 et l'historique local inclus dans l'archive :
 
 ```sh
 npm run build
-npm test
 npm run check
+npm test
 node scripts/build.cjs --extract
 ```
 
-L’extraction écrit la référence V131.57 et le candidat V131.58 dans `work/`, ignoré
-par Git. La CI exécute les tests sans déploiement.
+L'extraction écrit le socle V131.57 et l'application V131.59 dans `work/`.
+Les références Git locales sont nécessaires, sans aucun accès GitHub. Voir les
+instructions de restauration dans l'archive complète. Calculs, données enregistrées,
+PDF, médias, personnages, cartes, sons et fonctionnement hors ligne sont préservés.
 
-[Notes et validation iPad](RELEASE_V131.58.md) · [Mesures avant/après](docs/V131.58-mesures.md)
+[Changements, contrôles et validation iPad V131.59](RELEASE_V131.59.md)
+
+[Version de référence V131.58](RELEASE_V131.58.md) · [Mesures V131.58](docs/V131.58-mesures.md)

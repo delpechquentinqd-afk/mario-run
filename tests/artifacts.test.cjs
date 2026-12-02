@@ -85,20 +85,19 @@ test('the first archive changes only the reviewed write function and text nodes 
     ['</style>\\n\n<style id="v131-50-ipad-fixed-navigation">', '</style>\n<style id="v131-50-ipad-fixed-navigation">'],
   ];
   assert.equal(before.split(oldWrite).length - 1, 1);
-  let expected = before.replace(oldWrite, nextWrite);
+  let expected = before.replace(oldWrite, nextWrite).replace('function save(touchData=true) {', "function save(touchData=true) {\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;");
   for (const [oldText, newText] of fixes) {
     assert.equal(expected.split(oldText).length - 1, 1);
     expected = expected.replace(oldText, newText);
   }
   assert.ok(gunzipSync(archives[0]).equals(Buffer.from(expected)), 'The entire first fragment must match only the reviewed replacements.');
-  assert.equal(Buffer.byteLength(expected), Buffer.byteLength(before) - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite));
+  assert.equal(Buffer.byteLength(expected), Buffer.byteLength(before) - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite) + Buffer.byteLength("\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;"));
   assert.ok(archives[1].equals(baseline('app-part-2.gz')));
 });
 
 test('persistence outside the reviewed IndexedDB write correction, migration and backups remain unchanged', () => {
   for (const [start, end] of [
     ['/* ---------- État & persistance ---------- */', 'const ui ='],
-    ['function cloneJson(', 'function backupDateTime('],
   ]) {
     let delivered = block(html, start, end);
     if (start === '/* ---------- État & persistance ---------- */') {
@@ -106,7 +105,7 @@ test('persistence outside the reviewed IndexedDB write correction, migration and
       const previousWrite = block(baselineHtml, 'function writePrimaryRecord(', 'function parseStorageCandidate(');
       assert.equal(write.trim(), readFileSync(path.join(root, 'src/primary-storage-write.js'), 'utf8').trim());
       assert.equal(delivered.split(write).length - 1, 1);
-      delivered = delivered.replace(write, previousWrite);
+      delivered = delivered.replace(write, previousWrite).replace("  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;\n", '');
     }
     assert.equal(delivered, block(baselineHtml, start, end));
   }
