@@ -676,3 +676,31 @@ test('original RC1 reproduces the reported Safari failure with a followed same-o
   assert.equal(response.redirected,true);
   assert.throws(()=>safariNavigation(response),/Response served by service worker has redirections/);
 });
+
+test('static-host canonical HTML redirects use an explicitly fetched clean alias without following a redirect',async()=>{
+  const requests=[];
+  const w=worker({network:async(url,request,options)=>{
+    requests.push(url);assert.equal(options.redirect,'error');
+    if(url.endsWith('/index.html'))throw new TypeError('Redirect disallowed by fetch');
+    return responseMetadata(shellResponse(url),{url});
+  }});
+  await w.dispatch('install');
+  assert.ok(requests.includes(scopeIndex().replace('.html','')));
+  const response=safariNavigation(await w.dispatch('fetch',{request:w.request('./','navigate')}));assert.equal(response.url,'');assert.equal(response.status,200);
+});
+
+test('all known startup aliases still refuse authentication HTML with successful status',async()=>{
+  const w=worker({network:async url=>new Response('<html>Connexion privée</html>',{headers:{'Content-Type':'text/html'}})});
+  await assert.rejects(w.dispatch('install'),/UNSAFE_APP_SHELL/);
+  const prepared=(await w.message({type:'PREPARE_UPDATE',confirmed:true}))[0];assert.equal(prepared.code,'CACHE_NOT_READY');
+  assert.equal(w.counts.skipWaiting,0);
+});
+
+test('a directory canonical response is accepted only when it has the matching Mario Run boot marker',async()=>{
+  const w=worker({network:async(url,request,options)=>{
+    if(/index(?:\.html)?$/.test(url))throw TypeError('Host canonical redirect');
+    return responseMetadata(shellResponse(url),{url});
+  }});
+  await w.dispatch('install');assert.ok(w.requests.includes(w.scope));
+  assert.equal((await w.message({type:'MARIO_RUN_CACHE_STATUS'}))[0].ready,true);
+});

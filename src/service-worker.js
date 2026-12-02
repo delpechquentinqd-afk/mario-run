@@ -22,11 +22,11 @@ function trustedResponse(response, expectedURL) {
   return !!response && response.status === 200 && !response.redirected &&
     ['basic','default'].includes(response.type) && (!response.url || response.url === expectedURL);
 }
-async function validShellResponse(response, expectedURL) {
+async function validShellResponse(response, expectedURL, isIndex = false) {
   if (!trustedResponse(response, expectedURL)) return false;
   const pathname = new URL(expectedURL).pathname;
   const type = (response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-  if (expectedURL === INDEX_URL || expectedURL === SCOPE_URL.href) {
+  if (isIndex || expectedURL === INDEX_URL || expectedURL === SCOPE_URL.href) {
     if (type !== 'text/html') return false;
     const html = await response.clone().text();
     return html.includes('<meta name="mario-run-shell" content="13160">') &&
@@ -82,6 +82,19 @@ async function fetchShell(url) {
   if (!await validShellResponse(response, url)) throw new Error('UNSAFE_APP_SHELL: ' + new URL(url).pathname);
   return response;
 }
+async function fetchIndex() {
+  // Certains hébergeurs statiques redirigent index.html vers une URL sans
+  // extension. Essayer explicitement ces seules variantes locales, sans suivre
+  // leurs redirections ni accepter une page de connexion comme résultat.
+  const candidates = [...new Set([INDEX_URL, INDEX_URL.replace(/\.html$/, ''), SCOPE_URL.href])];
+  for (const url of candidates) {
+    try {
+      const response = await fetch(url, {redirect:'error', credentials:'same-origin', cache:'no-store'});
+      if (await validShellResponse(response, url, true)) return navigationResponse(response);
+    } catch (_) { /* La navigation de connexion reste réservée au navigateur. */ }
+  }
+  throw new Error('UNSAFE_APP_SHELL: startup');
+}
 function replyToMessage(event, value) { event.ports?.[0]?.postMessage(value); }
 async function updateClientAllowed(event) {
   const source = event.source;
@@ -120,7 +133,7 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE);
     // Une seule URL canonique : ./ peut rediriger vers index.html ou vers la
     // connexion privée. L'alias ./ ne contient que notre chargeur vérifié.
-    const index = navigationResponse(await fetchShell(INDEX_URL));
+    const index = await fetchIndex();
     for (const name of APP_SHELL) {
       const url = new URL(name, SCOPE_URL).href;
       const response = (url === INDEX_URL || url === SCOPE_URL.href) ? index.clone() : await fetchShell(url);
@@ -157,7 +170,7 @@ self.addEventListener('fetch', event => {
       const cached = await cachedNavigation(cache);
       if (cached) return cached;
       try {
-        const index = navigationResponse(await fetchShell(INDEX_URL));
+        const index = await fetchIndex();
         try { await cache.put(INDEX_URL, index.clone()); } catch (_) { /* Le réseau reste utilisable si le cache est plein. */ }
         return index;
       } catch (_) { return unavailableOffline(); }

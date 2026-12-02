@@ -22,8 +22,10 @@ contenu d'authentification. Aucun contournement de la connexion hébergeur.
 ## Correction ciblée
 
 - Cache révisé `v131-60-nav2` pour ne pas réutiliser l'ancien index empoisonné.
-- Télécharger une seule URL canonique `index.html`, avec `redirect:'error'`, puis
-  créer l'alias `./` depuis ce chargeur contrôlé. Pas de fetch de `./` à l'installation.
+- Télécharger l'index avec `redirect:'error'`, puis créer l'alias `./` depuis
+  ce chargeur contrôlé. Si l'hébergeur normalise les fichiers HTML, essayer
+  explicitement les seules variantes locales sans extension ou de répertoire,
+  toujours sans suivre de redirection et avec contrôle du même marqueur.
 - Contrôler statut 200, absence de redirection, type `basic`/`default`, URL exacte
   lorsqu'elle existe, type MIME et marqueur explicite du chargeur. Vérifier aussi
   les ressources gzip (MIME et signature), PNG (MIME) et manifeste (JSON).

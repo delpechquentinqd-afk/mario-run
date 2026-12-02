@@ -106,7 +106,7 @@ réponse de navigation sans historique d'URL. Activation volontaire, sauvegarde
 préalable et protection des séances restent en place. Les anciens caches sont
 conservés, aucune base IndexedDB n'est migrée ou supprimée.
 
-**367 tests réussis** (347 existants + 20 nouveaux), reconstruction et contrôle des
+**370 tests réussis** (347 existants + 23 nouveaux), reconstruction et contrôle des
 artefacts. Les restrictions WebKit sont simulées, la reprise sur Safari physique
 reste à confirmer. Voir [diagnostic et procédure](docs/V13160-safari-navigation.md).
 Le guide privé prévoit une réparation sans effacement de l'ancien essai et un
