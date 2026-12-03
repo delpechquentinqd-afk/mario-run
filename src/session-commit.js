@@ -1,3 +1,11 @@
+/* Compter les résultats réellement enregistrables, y compris un zéro saisi.
+   Les calculs de notes et de pièces restent ceux de calc(). */
+function v160RecordedParticipants(c,d){
+  return c.players.filter(p=>{
+    const e=entry(d,p.id),r=calc(d,p),hasData=d.mode==='quick'?((e.q||0)!==0||!!e.qo):(e.cp||[]).some(row=>(row||[]).some(v=>v!=null));
+    return !e.ab&&(hasData||!!r.carr||!!r.warmDelta);
+  }).length;
+}
 /* V131.57 — mêmes crédits et instantanés, validation par identité de brouillon. */
 function commitCoursesAndContinueGP(){
   const c=cls(),d=c?.draft;
@@ -5,8 +13,8 @@ function commitCoursesAndContinueGP(){
   if(!v157CanCommit(c,d))return;
   const validationKey=v157CommitKey(c,d);
   if(!v157BeginValidation(validationKey))return;
-  const t=seanceTotals(d);
-  if(!t.n){v157EndValidation(validationKey);return toast('Aucun résultat saisi pour le moment');}
+  const t={...seanceTotals(d),n:v160RecordedParticipants(c,d)};
+  if(!t.n){v157EndValidation(validationKey);return v160ReadingFeedback('Aucun résultat à enregistrer : reviens aux relevés pour compléter une saisie. Les cases vides restent non renseignées.');}
   const hasGP=Number(S.preparation?.gpMinutes??15)>0;
   ask('Valider les courses ?', `<b>${t.n} élève${t.n>1?'s':''}</b> vont recevoir <b>${fmtNum(t.coinsT)} 🪙</b>. ${hasGP?'Tu passeras ensuite au Grand Prix.':'La séance d’évaluation sera ensuite envoyée directement au bilan.'}`, 'Valider', () => {
     v157EndValidation(validationKey);
@@ -36,8 +44,8 @@ function commitCurrentSession(finalizeAfter=false){
   if(!v157CanCommit(c,d))return;
   const validationKey=v157CommitKey(c,d);
   if(!v157BeginValidation(validationKey))return;
-  const t=seanceTotals(d);
-  if(!t.n){v157EndValidation(validationKey);return toast('Aucun résultat saisi pour le moment');}
+  const t={...seanceTotals(d),n:v160RecordedParticipants(c,d)};
+  if(!t.n){v157EndValidation(validationKey);return v160ReadingFeedback('Aucun résultat à enregistrer : reviens aux relevés pour compléter une saisie. Les cases vides restent non renseignées.');}
   ask('Enregistrer la séance ?', `<b>${t.n} élève${t.n>1?'s':''}</b> vont recevoir <b>${fmtNum(t.coinsT)} 🪙</b> au total${t.carrT?` et <b>${t.carrT}</b> points de carrosserie`:''}.`, 'Enregistrer', async () => {
     v157EndValidation(validationKey);
     if(!v157CanCommit(c,d))return;

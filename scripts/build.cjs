@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// V131.57 published source is the immutable baseline. V131.58 changes only
-// loading, PWA lifecycle, storage error handling and session rendering.
+// Immutable V131.57 build baseline; retain the validated V131.58 layer,
+// then apply only V131.59 backup/restore safety changes.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -59,7 +59,65 @@ function reconstruct() {
   const lastTimer="  try { tickWarmupTimer(); } catch (err) { console.error('[Mario Run] tickWarmupTimer a échoué', err); }";
   html=replaceExactly(html,lastTimer,lastTimer+'\n  v158RememberSessionContext();');
   html=replaceBlock(html,'function rerender()','function banners()','session-render.js');
+  for(const name of ['reading-validation.js','validation-ui.js','session-commit.js']){
+    const old=execFileSync('git',['show',`${BASE_COMMIT}:src/${name}`],{cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trimEnd();
+    html=replaceExactly(html,old,source(name).trimEnd());
+  }
   html=replaceBlock(html,'/* V131.39 — gestion PWA : mise à jour explicite et visible. */','</script>','pwa-updates.js');
+  html=replaceExactly(html,"'seanceValidateGroup','v157CorrectReading','terrainReleveSet'","'seanceValidateGroup','v157CorrectReading','v160ConfirmMissingReading','v160CompleteMissingReading','v160ReviewLastCourse','terrainReleveSet'");
+  // V131.59 : partir du rendu V131.58 ci-dessus, puis remplacer seulement
+  // l'import/restauration. Les médias et frontières des deux premiers gzip restent fixes.
+  const saveBefore="function save(touchData=true) {";
+  const saveAfter=saveBefore+"\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;";
+  html=replaceExactly(html,saveBefore,saveAfter);
+  prefixByteDelta+=Buffer.byteLength(saveAfter)-Buffer.byteLength(saveBefore);
+  html=replaceBlock(html,'function cloneJson(','function backupDateTime(','backup-codec.js');
+  html=replaceBlock(html,'function applyFullBackup(','async function restoreBackupText(','backup-restore.js');
+  const importStart=html.indexOf("$('#import-file').addEventListener('change', e => {");
+  const importEnd=html.indexOf('/* ---------- Import de listes',importStart);
+  if(importStart<0||importEnd<=importStart)throw new Error('Import de sauvegarde introuvable');
+  html=replaceExactly(html,html.slice(importStart,importEnd),"$('#import-file').addEventListener('change', e => {const file=e.target.files[0];e.target.value='';if(file)v159RestoreFile(file);});\n\n");
+  const localAction=html.match(/^  localSnapshotRestore: [^\n]+$/m)?.[0];
+  if(!localAction)throw new Error('Action de copie locale introuvable');
+  html=replaceExactly(html,localAction,'  localSnapshotRestore: () => v159RestoreLocalSnapshot(),');
+  const diagStart=html.indexOf('  diagRestoreIDB:async()=>');
+  const diagEnd=html.indexOf('  undoLast:',diagStart);
+  if(diagStart<0||diagEnd<=diagStart)throw new Error('Action de secours introuvable');
+  html=replaceExactly(html,html.slice(diagStart,diagEnd),'  diagRestoreIDB: () => v159RestoreMirror(),\n');
+  html=replaceExactly(html,"  backupCenter: () => openSheet('backupCenter',{}),","  backupCenter: () => openSheet('backupCenter',{}),\n  restorePreviousBackup: () => v159RestorePrevious(),");
+  html=replaceExactly(html,'<button class="btn btn-ghost block" data-a="pasteBackup">','<button class="btn btn-ghost block" style="min-height:48px;margin-bottom:10px" data-a="restorePreviousBackup">↶ Retrouver l’état avant la dernière restauration</button>\n    <button class="btn btn-ghost block" data-a="pasteBackup">');
+  html=html.replaceAll('PWA V131.58','PWA V131.59').replaceAll("pwa:'V131.58'","pwa:'V131.59'").replaceAll('Mario_Run_Diagnostic_V131_58.json','Mario_Run_Diagnostic_V131_59.json');
+  // V131.60 : modèles de lecture et vues, sans réécriture du moteur de notes.
+  html=replaceExactly(html,'function pCard(p) {',source('student-followup-data.js')+'function pCard(p) {');
+  html=replaceBlock(html,'function pCard(p) {','function playerGrid()','student-cards.js');
+  html=replaceBlock(html,'function playerGradesPanel(','function playerHistoryBars(','student-progress.js');
+  html=replaceExactly(html,'<div class="pgrid" id="pgrid">','<div class="pgrid v160-player-grid" id="pgrid">');
+  html=replaceExactly(html,'  ${playerGradesPanel(cls(),p)}\n','');
+  html=replaceExactly(html,'  <div class="coins-big">🪙 ${fmtNum(coins(p))} <small>pièces disponibles</small></div>','  <div class="coins-big">🪙 ${fmtNum(coins(p))} <small>pièces disponibles</small></div>\n  ${playerGradesPanel(cls(),p)}');
+  html=replaceExactly(html,'function pCard(p) {',source('class-followup.js')+'function pCard(p) {');
+  html=replaceBlock(html,'function vClassHome()','function vWelcome()','home-classes.js');
+  html=replaceBlock(html,'function v157PreparationView(','function inlineSheetView(','preparation-view.js');
+  html=replaceBlock(html,'function seanceEntry(','function refreshRow(','session-view.js');
+  html=replaceExactly(html,"  backupCenter: () => openSheet('backupCenter',{}),","  backupCenter: () => openSheet('backupCenter',{}),\n  v160PrepFocus: d => v160FocusPreparation(d.id),\n  v160ConfirmMissingReading: (d,el) => v160ConfirmMissingReading(d,el),\n  v160CompleteMissingReading: d => v160CompleteMissingReading(d),\n  v160ReviewLastCourse: () => v160ReviewLastCourse(),");
+  const bilanStart=html.indexOf('VIEWS.bilan = () => {'),bilanEnd=html.indexOf('/* ---------- Feuilles (sheets)',bilanStart);
+  if(bilanStart<0||bilanEnd<=bilanStart)throw new Error('Bilan introuvable');
+  const previousBilan=html.slice(bilanStart,bilanEnd);
+  let bilan=replaceExactly(previousBilan,'  const sessionGrades=',"  const v160Cycles=new Map(ps.map(p=>[p.id,cycleGradeForPlayer(c,p)]));\n  const sessionGrades=");
+  bilan=replaceExactly(bilan,'cycleG=cycleGradeForPlayer(c,p), lastG=','cycleG=v160Cycles.get(p.id), lastG=');
+  bilan=replaceExactly(bilan,"<div class=\"names\">${items.length?items.join(' · '):'Aucun élève concerné'}</div>","<details class=\"v160-metric-names\"><summary>Voir les élèves concernés (${ids.length})</summary><div class=\"names\">${items.length?items.join(' · '):'Aucun élève concerné'}</div></details>");
+  bilan=replaceExactly(bilan,'${cycleGradeInfo}${classGradeInfo}','<details class="v160-grade-rules"><summary>Comprendre les moyennes et coefficients</summary>${cycleGradeInfo}${classGradeInfo}</details>');
+  bilan=replaceExactly(bilan,'📈 Bilan de classe','Repères de la dernière séance');
+  bilan=replaceExactly(bilan,'Critères de la dernière séance enregistrée, recalculés à partir des relevés renseignés :','Critères de la dernière séance, issus des compteurs enregistrés :');
+  bilan=replaceExactly(bilan,'Les élèves sans relevé saisi ne sont pas comptés.','Ces pourcentages décrivent les élèves concernés par chaque critère ; les taux par relevé figurent plus haut.');
+  bilan=replaceExactly(bilan,'    return `<div class="panel" style="margin-bottom:8px">','    return v160BilanStudentDetails(c,p,cycleG,lastG,`<div class="panel" style="margin-bottom:8px">');
+  bilan=replaceExactly(bilan,'${playerAdviceFromMetrics(x,p)}</div></div>`;','${playerAdviceFromMetrics(x,p)}</div></div>`);');
+  bilan=replaceExactly(bilan,'${classSummary}<div class="panel next-session-box">','${v160ClassLearningSummary(c,lastS,cycleClassGrade,v160Cycles)}${classSummary}<div class="panel next-session-box">');
+  bilan=replaceExactly(bilan,'${playerAdviceFromMetrics(x,p)}','${esc(playerAdviceFromMetrics(x,p))}');
+  html=replaceExactly(html,previousBilan,bilan);
+  const followupStyle='<style id="v13160-pedagogical-followup">\n'+source('pedagogical-followup.css')+'</style>\n';
+  html=replaceExactly(html,'</head>',followupStyle+'</head>');
+  prefixByteDelta+=Buffer.byteLength(followupStyle);
+  html=html.replaceAll('PWA V131.57','PWA V131.60').replaceAll('PWA V131.59','PWA V131.60').replaceAll("pwa:'V131.59'","pwa:'V131.60'").replaceAll('Mario_Run_Diagnostic_V131_59.json','Mario_Run_Diagnostic_V131_60.json');
   return {archived,parts,original,html,prefixByteDelta};
 }
 function buildArtifacts(){
@@ -72,6 +130,7 @@ function buildArtifacts(){
   const start=loader.indexOf('<script>'),end=loader.indexOf('</script>',start);
   if(start<0||end<=start)throw new Error('Chargeur de référence introuvable.');
   loader=replaceExactly(loader,loader.slice(start+8,end),'\n'+source('boot-loader.js'));
+  loader=replaceExactly(loader,'<meta charset="utf-8">','<meta charset="utf-8"><meta name="mario-run-shell" content="13160">');
   artifacts.set('index.html',Buffer.from(loader));
   artifacts.set('sw.js',Buffer.from(source('service-worker.js')));
   return {...reconstructed,artifacts};
@@ -82,7 +141,7 @@ function main(args=process.argv.slice(2)){
   if(args.includes('--extract')){
     const dir=path.join(ROOT,'work');fs.mkdirSync(dir,{recursive:true});
     fs.writeFileSync(path.join(dir,'app-v13157.html'),original);
-    fs.writeFileSync(path.join(dir,'app-v13158.html'),html);
+    fs.writeFileSync(path.join(dir,'app-v13160.html'),html);
   }
   for(const [name,content] of artifacts){
     const destination=path.join(ROOT,name), current=fs.existsSync(destination)?fs.readFileSync(destination):null;
@@ -91,7 +150,7 @@ function main(args=process.argv.slice(2)){
     if(check)throw new Error(`${name} n’est pas à jour : exécuter npm run build.`);
     fs.writeFileSync(destination,content);
   }
-  process.stdout.write(check?'Artefacts V131.58 vérifiés.\n':'Artefacts V131.58 reconstruits.\n');
+  process.stdout.write(check?'Artefacts V131.60 vérifiés.\n':'Artefacts V131.60 reconstruits.\n');
 }
 module.exports={BASE_COMMIT,PART_NAMES,baselineFile,replaceExactly,reconstruct,buildArtifacts,main};
 if(require.main===module){try{main();}catch(error){process.stderr.write(`${error.message}\n`);process.exitCode=1;}}

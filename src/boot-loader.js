@@ -1,15 +1,26 @@
-/* V131.58 — un seul téléchargement initial ; les octets restent décodés ensemble. */
+/* V131.60 — un seul téléchargement initial ; les octets restent décodés ensemble. */
 (async()=>{
   const msg=document.getElementById('msg');
   window.MARIO_RUN_BOOT_HAD_CONTROLLER=!!navigator.serviceWorker?.controller;
-  const names=[1,2,3].map(i=>`./app-part-${i}.gz?v=13158`);
+  const names=[1,2,3].map(i=>`./app-part-${i}.gz?v=13160rc2`);
   const deadline=Date.now()+120000;
-  const cacheName='mario-run:'+encodeURIComponent(new URL('./',location.href).pathname)+':v131-58';
+  const cacheName='mario-run:'+encodeURIComponent(new URL('./',location.href).pathname)+':v131-60-rc2';
+  const validPart=async(response,name)=>{
+    const expected=new URL(name,location.href).href;
+    if(!response||response.status!==200||response.redirected||!['basic','default'].includes(response.type)||(response.url&&response.url!==expected))return false;
+    const type=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+    if(!['application/gzip','application/x-gzip','application/octet-stream'].includes(type))return false;
+    const reader=response.clone().body?.getReader();if(!reader)return false;
+    let prefix=[];
+    try{while(prefix.length<3){const {value,done}=await reader.read();if(done)break;prefix.push(...value.subarray(0,3-prefix.length));}}
+    finally{reader.cancel().catch(()=>{});}
+    return prefix[0]===31&&prefix[1]===139&&prefix[2]===8;
+  };
   const readCached=async()=>{
     try{
       if(!('caches' in window))return null;
       const cache=await caches.open(cacheName),responses=await Promise.all(names.map(name=>cache.match(name)));
-      return responses.every(response=>response?.ok)?responses:null;
+      return (await Promise.all(responses.map((response,i)=>validPart(response,names[i])))).every(Boolean)?responses:null;
     }catch(_){return null;}
   };
   const bounded=promise=>new Promise(resolve=>{
@@ -49,8 +60,8 @@
     }
     // Une installation refusée/incomplète ne bloque pas l’accès en ligne.
     if(!responses)responses=await Promise.all(names.map(async name=>{
-      const response=await fetch(name,{cache:'no-store'});
-      if(!response.ok)throw new Error('Fichier manquant : '+name.split('?')[0]);
+      const response=await fetch(name,{cache:'no-store',redirect:'error',credentials:'same-origin'});
+      if(!await validPart(response,name))throw new Error('Fichier indisponible ou connexion privée nécessaire : '+name.split('?')[0]);
       return response;
     }));
     const chunks=await Promise.all(responses.map(async response=>new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())));

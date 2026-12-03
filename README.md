@@ -1,45 +1,38 @@
-# Mario Run EPS — préparation V131.58
+# Mario Run EPS — V131.60 candidate de regroupement
 
-La V131.58 part de la V131.57 publiée sur main (`2da654a`). Elle est préparée sur
-`feat/v131.58-performance-ipad`, sans fusion ni publication.
+Branche unique `feat/v13160-regroupement`, issue de la V131.58 publique
+(`2634687879c758cfb4668728fd8adbbaff7ed343`). Aucune fusion ou publication automatique.
 
-## Changements ciblés
+La V131.59 existante est intégrée : sauvegardes et restaurations sécurisées,
+formats anciens compatibles et état précédent récupérable. Les cartes et le suivi
+individuel affichent les moyennes et montants enregistrés sans changer les barèmes.
+Le bilan collectif, les détails repliables et les repères tactiles complètent ce
+regroupement, sur cette même branche.
 
-- Un seul téléchargement des trois archives à la première installation ; une
-  réouverture depuis le cache n’attend plus la recherche réseau du service worker.
-- Mise à jour explicitement confirmée après enregistrement, sans activation ou
-  rechargement automatique pendant une séance. Les brouillons en pause peuvent
-  être conservés lors d’une actualisation depuis l’accueil.
-- Cache isolé par chemin, navigation depuis le cache de la version active et
-  conservation de l’ancienne installation si le nouveau précache échoue.
-- Rejet fiable des erreurs/abandons IndexedDB, sans retarder l’écriture principale.
-- Rafraîchissement de la saisie conservant en-tête, navigation et personnages ;
-  hauteur d’en-tête suivie par ResizeObserver avec repli compatible.
-- Suppression des deux textes parasites `\n`, sans modifier les styles anciens.
+[Fonctionnalités et validation Safari iPad](RELEASE_V131.60.md) · [Analyse et lots](docs/V13160-regroupement.md)
 
-Calculs, montants, régularité, bonus/malus, crédits, personnages, cartes, médias,
-animations, sons et PDF restent protégés par comparaison au socle. Les clés de
-stockage, schéma 4 et enveloppes de sauvegarde 2 restent inchangés.
-
-## Sources et contrôles
-
-`scripts/build.cjs` relit les archives du commit V131.57 fixé ci-dessus. Les
-nouvelles fonctions sont maintenues dans `src/boot-loader.js`, `service-worker.js`,
-`pwa-updates.js`, `primary-storage-write.js`, `header-layout.js` et
-`session-render.js`. Le fragment gzip intermédiaire reste identique ; le premier
-intègre uniquement les deux retraits de texte et le traitement d’erreur IndexedDB.
-Les autres sources existantes restent couvertes par les tests de conservation.
-
-Avec Node 20 ou supérieur, sans dépendances d’exécution à installer :
+Avec Node >=20 et l'historique Git local :
 
 ```sh
 npm run build
-npm test
 npm run check
+npm test
 node scripts/build.cjs --extract
 ```
 
-L’extraction écrit la référence V131.57 et le candidat V131.58 dans `work/`, ignoré
-par Git. La CI exécute les tests sans déploiement.
+La reconstruction existante conserve le socle technique V131.57 et la couche
+V131.58 validée. Les tests comparent aussi directement les blocs protégés à la
+V131.58 publiée et à la V131.59 retrouvée. Aucun retour à une ancienne application.
+L'extraction écrit le socle et l'application candidate lisible dans `work/`.
 
-[Notes et validation iPad](RELEASE_V131.58.md) · [Mesures avant/après](docs/V131.58-mesures.md)
+Après chaque lot commité, `python scripts/archive-project.py LIBELLE` crée une
+archive ZIP autonome avec sources, ressources, tests, documentation et bundle Git
+local. Voir RESTAURER_SOURCES.txt dans l'archive pour une reconstruction sans GitHub.
+Les médias intégrés sont présents dans les trois gzip et la source lisible.
+
+[Notes V131.59](RELEASE_V131.59.md) · [Référence V131.58](RELEASE_V131.58.md)
+
+Un commit de sauvegarde marqué [archive] génère une archive complète dans GitHub
+Actions, accessible depuis les contrôles de la PR et conservée
+30 jours et téléchargeable après connexion GitHub. Aucun déploiement Pages ou
+Release n’est effectué.
