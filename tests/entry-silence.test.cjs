@@ -175,7 +175,7 @@ function gestureApplication() {
 test('the delivered pointer and touch listeners do not prime audio on manual reading controls', () => {
   const app = gestureApplication();
   for (const action of ['cpTarget', 'cpStep', 'cpAll', 'cpWalk', 'cpReg', 'courseAllTargets',
-    'qStep', 'qObj', 'eWarm', 'eRecov', 'allWarm', 'allRecov', 'seanceValidateGroup', 'v157CorrectReading',
+    'qStep', 'qObj', 'eWarm', 'eRecov', 'allWarm', 'allRecov', 'seanceValidateGroup', 'v157CorrectReading', 'v160ConfirmMissingReading', 'v160CompleteMissingReading', 'v160ReviewLastCourse',
     'terrainReleveSet', 'terrainRelevePrev', 'terrainReleveNext']) app.gesture({ action });
   assert.deepEqual(app.calls, [], 'Neither touch phase may play the nearly silent Safari priming sound during entry.');
 });

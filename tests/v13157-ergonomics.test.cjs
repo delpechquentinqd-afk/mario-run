@@ -33,7 +33,6 @@ for (const [label, start, end] of [
   ['financial calculation and automatic regularity', 'function entry(d, pid) {', 'function srow(d, p) {'],
   ['recorded coin details and snapshots', 'function coinAmount(', 'function terrainReleveIndex('],
   ['storage and migrations', '/* ---------- État & persistance ---------- */', 'const ui ='],
-  ['backup formats and restore validation', 'function cloneJson(', 'function backupDateTime('],
   ['timer advancement and signals', 'function seanceTimerAdvance(', 'function focusActiveSeanceEntry('],
   ['Grand Prix cards and gameplay', 'const GP_STEPS =', '/* ---------- Vue Cartes ---------- */'],
   ['native multipage PDF exporter', '  copySheetPages: async () => {', '  objectivePrint: () =>'],
@@ -45,11 +44,16 @@ for (const [label, start, end] of [
       const previousWrite = block(original, 'function writePrimaryRecord(', 'function parseStorageCandidate(');
       assert.equal(write.trim(), source('primary-storage-write.js').trim());
       assert.equal(delivered.split(write).length - 1, 1);
-      delivered = delivered.replace(write, previousWrite);
+      delivered = delivered.replace(write, previousWrite).replace("  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;\n", '');
     }
     assert.equal(delivered, block(original, start, end));
   });
 }
+
+test('V131.60 preserves the existing backup encoder, exported payload and normalization',()=>{
+  assert.equal(block(html,'function cloneJson(', 'function validBackupId('),block(original,'function cloneJson(', 'function validBackupId('));
+  assert.equal(block(html,'function bytesToB64(', '// Limite aussi la taille'),block(original,'function bytesToB64(', 'async function decompressLegacyBackup('));
+});
 
 for (const [name, end] of [
   ['commitCoursesAndContinueGP', 'function commitCurrentSession('],
@@ -70,29 +74,30 @@ test('V131.57 preserves every embedded asset and the card definitions', () => {
   assert.equal(block(html, 'const DEFAULT_CARDS =', 'const DURS ='), block(original, 'const DEFAULT_CARDS =', 'const DURS ='));
 });
 
-test('the loader shell and manifest stay unchanged while V131.58 delivers its reviewed boot and offline worker', () => {
+test('the loader presentation and manifest stay unchanged while the worker verifies its boot marker', () => {
   const loader = readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(loader, /v=13158/);
-  assert.match(sw, /v131-58/);
+  assert.match(loader, /v=13160/);
+  assert.match(sw, /v131-60/);
   const scripts = [...loader.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0][1].trim(), source('boot-loader.js').trim());
   const withoutScript = document => document.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/g, '$1$2');
-  assert.equal(withoutScript(loader), withoutScript(baseline('index.html').toString('utf8')));
+  assert.equal(loader.split('<meta name="mario-run-shell" content="13160">').length,2);
+  assert.equal(withoutScript(loader).replace('<meta name="mario-run-shell" content="13160">',''), withoutScript(baseline('index.html').toString('utf8')));
   assert.equal(sw.trim(), source('service-worker.js').trim());
   assert.equal(readFileSync(path.join(root, 'manifest.json'), 'utf8'), baseline('manifest.json').toString('utf8'));
 });
 
 test('the delivered V131.57 interface matches the reviewed UI source files', () => {
   for (const name of ['home-classes.js', 'home-overview.js', 'preparation-view.js', 'preparation-section.js', 'session-view.js', 'session-entry-ui.js', 'session-timer-ui.js', 'validation-state.js', 'session-commit.js', 'reading-validation.js', 'validation-ui.js']) {
-    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.58').trim();
+    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.60').trim();
     assert.ok(html.includes(code), `Missing delivered source: ${name}`);
   }
   for (const name of ['home-v13157.css', 'preparation-v13157.css', 'session-v13157.css']) {
     assert.ok(html.includes(source(name).trim()), `Missing delivered styles: ${name}`);
   }
-  assert.match(html, /PWA V131\.58/);
+  assert.match(html, /PWA V131\.60/);
 });
 
 function fixture() {
@@ -406,4 +411,14 @@ test('the session dock follows the measured header and releases that offset in t
 
 test('audio, signals, character artwork and card-rendering functions are unchanged', () => {
   assert.equal(block(html, 'function mediaAudio(', 'const TABS ='), block(original, 'function mediaAudio(', 'const TABS ='));
+});
+
+test('home highlights a preserved draft without changing navigation or saved data',()=>{
+ const h=home();h.f.c.draft={id:'draft-preserved',timer:{t0:null}};const before=plain(h.f.S);const text=h.ctx.vClassHome();assert.match(text,/Séance à reprendre/);assert.match(text,/data-a="classOpen"/);assert.deepEqual(plain(h.f.S),before);
+});
+test('preparation shortcuts keep all four sections and their original validation button',()=>{
+ const h=preparation('advanced'),text=h.ctx.VIEWS.prepa();assert.equal(actions(text).filter(a=>a==='v160PrepFocus').length,4);assert.equal(actions(text).filter(a=>a==='validatePreparation').length,1);for(const id of ['session','paddock','courses','verify'])assert.match(text,new RegExp('data-a="v160PrepFocus" data-id="'+id+'"'));
+});
+test('session shows validated reading count from the existing validation state',()=>{
+ const h=session({}),timer=h.ctx.seanceTimerEnsure(h.d);timer.validatedReleves={'0':{'0':true,'1':true}};const text=h.ctx.seanceEntry(h.c);assert.match(text,/2\/3 relevés validés pour ce groupe/);assert.match(text,/id="seance-timer-value"/);assert.match(text,/data-a="cpTarget"/);
 });

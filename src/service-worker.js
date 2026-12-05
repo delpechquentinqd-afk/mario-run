@@ -1,14 +1,13 @@
-/* V131.58 — cache par chemin, activation uniquement après demande confirmée. */
+/* V131.60 — cache par chemin, activation uniquement après demande confirmée. */
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = 'mario-run:' + encodeURIComponent(SCOPE_URL.pathname) + ':';
-const CACHE = CACHE_PREFIX + 'v131-58';
+const CACHE = CACHE_PREFIX + 'v131-60-rc2';
 const APP_SHELL = [
   './', './index.html', './manifest.json',
   './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  './app-part-1.gz?v=13158', './app-part-2.gz?v=13158', './app-part-3.gz?v=13158'
+  './app-part-1.gz?v=13160rc2', './app-part-2.gz?v=13160rc2', './app-part-3.gz?v=13160rc2'
 ];
 const SHELL_URLS = new Set(APP_SHELL.map(name => new URL(name, SCOPE_URL).href));
-const SHELL_PATHS = new Set(APP_SHELL.map(name => new URL(name, SCOPE_URL).pathname));
 const INDEX_URL = new URL('./index.html', SCOPE_URL).href;
 let preparedUpdate = null;
 
@@ -17,10 +16,84 @@ function ownsScope(url) {
   try { const parsed = new URL(url, SCOPE_URL); return parsed.origin === SCOPE_URL.origin && parsed.pathname.startsWith(SCOPE_URL.pathname); }
   catch (_) { return false; }
 }
+// Une réponse de fetch peut avoir suivi une authentification, même avec ok=true.
+// Ne jamais transformer cette réponse en page de démarrage de l'application.
+function trustedResponse(response, expectedURL) {
+  return !!response && response.status === 200 && !response.redirected &&
+    ['basic','default'].includes(response.type) && (!response.url || response.url === expectedURL);
+}
+async function validShellResponse(response, expectedURL, isIndex = false) {
+  if (!trustedResponse(response, expectedURL)) return false;
+  const pathname = new URL(expectedURL).pathname;
+  const type = (response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  if (isIndex || expectedURL === INDEX_URL || expectedURL === SCOPE_URL.href) {
+    if (type !== 'text/html') return false;
+    const html = await response.clone().text();
+    return html.includes('<meta name="mario-run-shell" content="13160">') &&
+      html.includes('id="boot"') && html.includes('DecompressionStream');
+  }
+  if (/\.gz$/.test(pathname)) {
+    if (!['application/gzip','application/x-gzip','application/octet-stream'].includes(type)) return false;
+    // Lire seulement l'en-tête compressé, sans décompresser ni recopier les médias.
+    const reader = response.clone().body?.getReader();
+    if (!reader) return false;
+    let prefix = [];
+    try {
+      while (prefix.length < 3) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        prefix.push(...value.subarray(0, 3 - prefix.length));
+      }
+    } finally { reader.cancel().catch(() => {}); }
+    return prefix[0] === 31 && prefix[1] === 139 && prefix[2] === 8;
+  }
+  if (/\.png$/.test(pathname)) return type === 'image/png';
+  if (/\.json$/.test(pathname)) {
+    if (!['application/json','application/manifest+json'].includes(type)) return false;
+    try { const manifest = await response.clone().json(); return !!manifest.name && Array.isArray(manifest.icons); }
+    catch (_) { return false; }
+  }
+  return false;
+}
+function navigationResponse(response) {
+  // WebKit refuse une réponse dont la liste d'URL contient une redirection pour
+  // une navigation en redirect=manual. Seul un chargeur déjà contrôlé arrive ici.
+  const headers = new Headers(response.headers);
+  for (const name of ['Content-Encoding','Content-Length','Location','Refresh','Set-Cookie']) headers.delete(name);
+  return new Response(response.body, {status:200, headers});
+}
 async function completeShell() {
   const cache = await caches.open(CACHE);
-  const entries = await Promise.all(APP_SHELL.map(name => cache.match(new URL(name, SCOPE_URL).href)));
-  return entries.every(response => response?.ok);
+  for (const name of APP_SHELL) {
+    const url = new URL(name, SCOPE_URL).href;
+    if (!await validShellResponse(await cache.match(url), url)) return false;
+  }
+  return true;
+}
+async function cachedNavigation(cache) {
+  for (const url of [INDEX_URL, SCOPE_URL.href]) {
+    const response = await cache.match(url);
+    if (await validShellResponse(response, url)) return navigationResponse(response);
+  }
+  return null;
+}
+async function fetchShell(url) {
+  const response = await fetch(url, {redirect:'error', credentials:'same-origin', cache:'no-store'});
+  if (!await validShellResponse(response, url)) throw new Error('UNSAFE_APP_SHELL: ' + new URL(url).pathname);
+  return response;
+}
+async function fetchIndex() {
+  // Certains hébergeurs statiques redirigent index.html vers une URL sans
+  // extension. Essayer explicitement ces seules variantes locales, sans suivre
+  // leurs redirections ni accepter une page de connexion comme résultat.
+  const candidates = [...new Set([INDEX_URL, INDEX_URL.replace(/\.html$/, ''), SCOPE_URL.href])];
+  for (const url of candidates) {
+    try {
+      const response = await fetch(url, {redirect:'error', credentials:'same-origin', cache:'no-store'});
+      if (await validShellResponse(response, url, true)) return navigationResponse(response);
+    } catch (_) { /* La navigation de connexion reste réservée au navigateur. */ }
+  }
+  throw new Error('UNSAFE_APP_SHELL: startup');
 }
 function replyToMessage(event, value) { event.ports?.[0]?.postMessage(value); }
 async function updateClientAllowed(event) {
@@ -56,27 +129,25 @@ async function handleUpdateMessage(event) {
 }
 
 self.addEventListener('install', event => {
-  // addAll doit réussir avant que le nouveau worker puisse attendre sa validation.
-  // Aucun ancien cache n'est supprimé en cas d'échec de l'installation.
-  event.waitUntil((async () => { const cache = await caches.open(CACHE); await cache.addAll(APP_SHELL); })());
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // Une seule URL canonique : ./ peut rediriger vers index.html ou vers la
+    // connexion privée. L'alias ./ ne contient que notre chargeur vérifié.
+    const index = await fetchIndex();
+    for (const name of APP_SHELL) {
+      const url = new URL(name, SCOPE_URL).href;
+      const response = (url === INDEX_URL || url === SCOPE_URL.href) ? index.clone() : await fetchShell(url);
+      await cache.put(url, response);
+    }
+    if (!await completeShell()) throw new Error('CACHE_NOT_READY');
+    // Aucun skipWaiting automatique ; aucun ancien cache ni aucune donnée supprimés.
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     if (!await completeShell()) return;
-    for (const name of await caches.keys()) {
-      try {
-        if (name.startsWith(CACHE_PREFIX) && name !== CACHE) {
-          await caches.delete(name);
-        } else if (/^mario-run-v\d+-\d+$/.test(name)) {
-          // Les anciens caches étaient partagés par origine. Ne retirer que nos URL.
-          const legacy = await caches.open(name);
-          for (const request of await legacy.keys()) {
-            if (ownsScope(request.url) && SHELL_PATHS.has(new URL(request.url).pathname)) await legacy.delete(request);
-          }
-          if (!(await legacy.keys()).length) await caches.delete(name);
-        }
-      } catch (_) { /* Un ancien cache inaccessible ne doit pas bloquer l'activation. */ }
-    }
+    // Garder les caches précédents : une installation/relance ratée ne doit pas
+    // supprimer la dernière version utilisable. Aucune migration IndexedDB ici.
     await self.clients.claim();
   })());
 });
@@ -84,34 +155,33 @@ self.addEventListener('message', event => {
   event.waitUntil(handleUpdateMessage(event).catch(() => replyToMessage(event, {ok:false, code:'UPDATE_UNAVAILABLE'})));
 });
 function unavailableOffline() {
-  return new Response('Mario Run ne peut pas être chargé. Reconnecte cet appareil pour terminer la mise en cache.', {status:503, headers:{'Content-Type':'text/plain; charset=utf-8'}});
+  const onlineURL = new URL('./index.html?mario-run-online=1', SCOPE_URL).href;
+  return new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mario Run — connexion nécessaire</title><body style="font:18px system-ui;padding:24px;line-height:1.6"><h1>Mario Run reste enregistré sur cet appareil</h1><p>Le démarrage hors ligne n’est pas encore prêt. Reconnecte Safari pour terminer l’installation ou la connexion privée.</p><p><a href="${onlineURL}">Ouvrir l’application en ligne</a></p><p>Ne supprime pas les données du site : les classes et brouillons sont conservés.</p></body></html>`, {status:503, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 }
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || !ownsScope(request.url)) return;
+  // Action volontaire de secours : laisser Safari effectuer la navigation et
+  // l'éventuelle connexion au niveau supérieur. Ce n'est pas un contournement.
+  if (request.mode === 'navigate' && new URL(request.url).searchParams.get('mario-run-online') === '1') return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     if (request.mode === 'navigate') {
-      // Garder le chargeur de la version active jusqu'à la mise à jour explicite.
-      const cached = await cache.match(INDEX_URL) || await cache.match(SCOPE_URL.href);
+      const cached = await cachedNavigation(cache);
       if (cached) return cached;
       try {
-        const response = await fetch(request);
-        if (response?.ok) {
-          try { await cache.put(INDEX_URL, response.clone()); } catch (_) { /* Le réseau reste utilisable si le cache est plein. */ }
-          return response;
-        }
-        return await cache.match(INDEX_URL) || await cache.match(SCOPE_URL.href) || response || unavailableOffline();
-      } catch (_) {
-        return await cache.match(INDEX_URL) || await cache.match(SCOPE_URL.href) || unavailableOffline();
-      }
+        const index = await fetchIndex();
+        try { await cache.put(INDEX_URL, index.clone()); } catch (_) { /* Le réseau reste utilisable si le cache est plein. */ }
+        return index;
+      } catch (_) { return unavailableOffline(); }
     }
+    const isShell = SHELL_URLS.has(request.url);
     const cached = await cache.match(request);
-    if (cached) return cached;
+    if (isShell && await validShellResponse(cached, request.url)) return cached;
     try {
-      const response = await fetch(request);
-      if (response?.ok && SHELL_URLS.has(request.url)) {
-        try { await cache.put(request, response.clone()); } catch (_) { /* Échec de copie : retourner quand même la réponse réseau. */ }
+      const response = isShell ? await fetchShell(request.url) : await fetch(request);
+      if (isShell) {
+        try { await cache.put(request, response.clone()); } catch (_) { /* La réponse contrôlée reste utilisable en ligne. */ }
       }
       return response || unavailableOffline();
     } catch (_) { return unavailableOffline(); }

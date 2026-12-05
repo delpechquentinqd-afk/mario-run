@@ -22,11 +22,11 @@ const visualFixes = [
   ['</style>\\n\n<style id="v131-50-ipad-fixed-navigation">', '</style>\n<style id="v131-50-ipad-fixed-navigation">'],
 ];
 
-test('V131.58 is reconstructed from the exact published V131.57 commit', () => {
+test('V131.60 retains the immutable V131.57 reconstruction baseline and layers the validated V131.58 changes', () => {
   assert.equal(BASE_COMMIT, published);
-  assert.match(html, /PWA V131\.58/);
+  assert.match(html, /PWA V131\.60/);
   assert.doesNotMatch(html, /PWA V131\.57/);
-  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.58.0');
+  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.60.0-rc.2');
 });
 
 test('the first fragment changes only the reviewed write function and the two stray text nodes', () => {
@@ -37,7 +37,9 @@ test('the first fragment changes only the reviewed write function and the two st
   const oldWrite = original.slice(from, to);
   const nextWrite = source('primary-storage-write.js').trimEnd() + '\n';
   assert.equal(expected.split(oldWrite).length - 1, 1);
-  expected = expected.replace(oldWrite, nextWrite);
+  expected = expected.replace(oldWrite, nextWrite).replace('function save(touchData=true) {', "function save(touchData=true) {\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;");
+  const followupStyle='<style id="v13160-pedagogical-followup">\n'+readFileSync(path.join(root,'src/pedagogical-followup.css'),'utf8').trimEnd()+'\n</style>\n';
+  expected=expected.replace('</head>',followupStyle+'</head>');
   for (const [before, after] of visualFixes) {
     assert.equal(expected.split(before).length - 1, 1, 'The published unwanted node has one exact, reviewed location.');
     expected = expected.replace(before, after);
@@ -45,14 +47,15 @@ test('the first fragment changes only the reviewed write function and the two st
     assert.ok(html.includes(after));
   }
   const first = gunzipSync(currentParts[0]);
-  assert.equal(first.length, gunzipSync(oldParts[0]).length - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite));
+  assert.equal(first.length, gunzipSync(oldParts[0]).length - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite) + Buffer.byteLength("\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;")+Buffer.byteLength(followupStyle));
   assert.ok(first.equals(Buffer.from(expected)), 'No other byte in the first fragment may change.');
   assert.ok(currentParts[1].equals(oldParts[1]), 'Adjusting the boundary preserves the entire middle archive byte for byte.');
 });
 
 test('all original CSS blocks and their 47 literal escapes remain exactly unchanged', () => {
   const styles = document => [...document.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[0]);
-  const before = styles(original), after = styles(html);
+  const before = styles(original), after = styles(html).filter(style=>!style.startsWith('<style id="v13160-pedagogical-followup">'));
+  assert.equal(styles(html).length,before.length+1);
   assert.equal(before.length, 12);
   assert.deepEqual(after, before, 'Removing text outside style elements must not rewrite CSS.');
   assert.equal(before.join('\n').split('\\n').length - 1, 47);

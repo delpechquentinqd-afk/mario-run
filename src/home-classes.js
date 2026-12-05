@@ -11,7 +11,7 @@ function vClassHome() {
       <button class="class-card" data-a="classOpen" data-id="${esc(k.id)}">
         <span class="class-card-ico">🏫</span>
         <span class="v157-class-copy"><span class="class-card-name">${esc(k.name)}</span>
-          <span class="class-card-meta">${esc(k.schoolYear||year)} · ${k.players.length} élève${k.players.length>1?'s':''}${k.sessions?.length?` · ${k.sessions.length} séance${k.sessions.length>1?'s':''}`:''}</span>
+          <span class="class-card-meta">${esc(k.schoolYear||year)} · ${k.players.length} élève${k.players.length>1?'s':''}${k.sessions?.length?` · ${k.sessions.length} séance${k.sessions.length>1?'s':''}`:''}</span>${k.draft?`<span class="v160-home-draft">${archived?'Brouillon conservé':'Séance à reprendre'}</span>`:''}
         </span><span class="class-card-arrow" aria-hidden="true">›</span>
       </button>
       <details class="v157-class-manage" data-v157-disclosure="${esc('home:manage:'+k.id)}" ${v157DisclosureOpen('home:manage:'+k.id)?'open':''}>

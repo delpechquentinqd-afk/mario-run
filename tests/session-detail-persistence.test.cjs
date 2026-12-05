@@ -66,7 +66,7 @@ function application() {
     block('function coinAmount(', 'function terrainReleveIndex('),
     block('function seanceTotals(', 'function seanceGroups('),
     block('function releveSummary(', 'function sessionSpeedAdjustment('),
-    block('function commitCoursesAndContinueGP(', 'function rollbackSessionSpeedIfSafe('),
+    block('function v160RecordedParticipants(', 'function rollbackSessionSpeedIfSafe('),
     block('function cloneJson(', 'function backupDateTime('),
     'let S; globalThis.api = { defaults, migrate, normalizeRestoredState,',
     'makeBackupEnvelope, validateBackupEnvelope, encodeBackupEnvelope, decodeBackupCode,',
