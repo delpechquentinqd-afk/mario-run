@@ -1,11 +1,11 @@
-/* V131.60 — cache par chemin, activation uniquement après demande confirmée. */
+/* V131.61 — cache par chemin, activation uniquement après demande confirmée. */
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = 'mario-run:' + encodeURIComponent(SCOPE_URL.pathname) + ':';
-const CACHE = CACHE_PREFIX + 'v131-60-rc2';
+const CACHE = CACHE_PREFIX + 'v131-61-audit1';
 const APP_SHELL = [
   './', './index.html', './manifest.json',
   './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  './app-part-1.gz?v=13160rc2', './app-part-2.gz?v=13160rc2', './app-part-3.gz?v=13160rc2'
+  './app-part-1.gz?v=13161a1', './app-part-2.gz?v=13161a1', './app-part-3.gz?v=13161a1'
 ];
 const SHELL_URLS = new Set(APP_SHELL.map(name => new URL(name, SCOPE_URL).href));
 const INDEX_URL = new URL('./index.html', SCOPE_URL).href;
@@ -29,7 +29,7 @@ async function validShellResponse(response, expectedURL, isIndex = false) {
   if (isIndex || expectedURL === INDEX_URL || expectedURL === SCOPE_URL.href) {
     if (type !== 'text/html') return false;
     const html = await response.clone().text();
-    return html.includes('<meta name="mario-run-shell" content="13160">') &&
+    return html.includes('<meta name="mario-run-shell" content="13161">') &&
       html.includes('id="boot"') && html.includes('DecompressionStream');
   }
   if (/\.gz$/.test(pathname)) {

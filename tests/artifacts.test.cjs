@@ -1,3 +1,4 @@
+const {restoreTimers}=require('./helpers/approved-v13161.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -92,7 +93,8 @@ test('the first archive changes only the reviewed write function and text nodes 
     assert.equal(expected.split(oldText).length - 1, 1);
     expected = expected.replace(oldText, newText);
   }
-  assert.ok(gunzipSync(archives[0]).equals(Buffer.from(expected)), 'The entire first fragment must match only the reviewed replacements.');
+  const restoredFirst=restoreTimers(gunzipSync(archives[0]).toString('utf8'),baselineHtml);
+  assert.ok(Buffer.from(restoredFirst).equals(Buffer.from(expected)), 'The entire first fragment must match only the reviewed replacements.');
   assert.equal(Buffer.byteLength(expected), Buffer.byteLength(before) - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite) + Buffer.byteLength("\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;")+Buffer.byteLength(followupStyle));
   assert.ok(archives[1].equals(baseline('app-part-2.gz')));
 });
@@ -109,7 +111,7 @@ test('persistence outside the reviewed IndexedDB write correction, migration and
       assert.equal(delivered.split(write).length - 1, 1);
       delivered = delivered.replace(write, previousWrite).replace("  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;\n", '');
     }
-    assert.equal(delivered, block(baselineHtml, start, end));
+    assert.equal(restoreTimers(delivered,baselineHtml), block(baselineHtml, start, end));
   }
 });
 

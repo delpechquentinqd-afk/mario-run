@@ -24,9 +24,9 @@ const visualFixes = [
 
 test('V131.60 retains the immutable V131.57 reconstruction baseline and layers the validated V131.58 changes', () => {
   assert.equal(BASE_COMMIT, published);
-  assert.match(html, /PWA V131\.60/);
+  assert.match(html, /PWA V131\.61/);
   assert.doesNotMatch(html, /PWA V131\.57/);
-  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.60.0-rc.2');
+  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.61.0-alpha.1');
 });
 
 test('the first fragment changes only the reviewed write function and the two stray text nodes', () => {
@@ -46,8 +46,13 @@ test('the first fragment changes only the reviewed write function and the two st
     assert.ok(!html.includes(before));
     assert.ok(html.includes(after));
   }
+  let timerDelta=0;
+  for(const [a,b,file] of [['function freezeTimerAfterLoad(','function migrate(','timer-freeze.js'],['function pauseActiveTimers()','function autoSave()','timer-pause.js']]){
+    const from=expected.indexOf(a),to=expected.indexOf(b,from+a.length);assert.ok(from>=0&&to>from);
+    const old=expected.slice(from,to),next=source(file).trimEnd()+'\n';expected=expected.replace(old,next);timerDelta+=Buffer.byteLength(next)-Buffer.byteLength(old);
+  }
   const first = gunzipSync(currentParts[0]);
-  assert.equal(first.length, gunzipSync(oldParts[0]).length - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite) + Buffer.byteLength("\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;")+Buffer.byteLength(followupStyle));
+  assert.equal(first.length, gunzipSync(oldParts[0]).length - 4 + Buffer.byteLength(nextWrite) - Buffer.byteLength(oldWrite) + Buffer.byteLength("\n  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;")+Buffer.byteLength(followupStyle)+timerDelta);
   assert.ok(first.equals(Buffer.from(expected)), 'No other byte in the first fragment may change.');
   assert.ok(currentParts[1].equals(oldParts[1]), 'Adjusting the boundary preserves the entire middle archive byte for byte.');
 });

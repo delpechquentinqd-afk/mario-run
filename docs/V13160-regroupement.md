@@ -1,3 +1,5 @@
+> **Archive de préparation RC1/RC2.** V131.60 est désormais officielle sur `main` (5 décembre 2026), avec mise à jour Safari et conservation des classes confirmées par l’utilisateur. Pour V131.61, conserver les données existantes ; ne pas appliquer les anciennes procédures d’effacement. Voir [audit actuel](V13161-audit.md).
+
 # V131.60 candidate — regroupement depuis V131.58
 
 Référence publique : `2634687879c758cfb4668728fd8adbbaff7ed343` (V131.58).

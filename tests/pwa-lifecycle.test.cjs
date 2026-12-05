@@ -16,7 +16,7 @@ function shellResponse(url) {
   if (path.endsWith('.gz')) return new Response(new Uint8Array([31,139,8,0]), {headers:{'Content-Type':'application/gzip'}});
   if (path.endsWith('.png')) return new Response('png', {headers:{'Content-Type':'image/png'}});
   if (path.endsWith('.json')) return Response.json({name:'Mario Run',icons:[]});
-  return new Response('<!doctype html><meta name="mario-run-shell" content="13160"><div id="boot">DecompressionStream</div><!--shell:'+url+'-->', {headers:{'Content-Type':'text/html'}});
+  return new Response('<!doctype html><meta name="mario-run-shell" content="13161"><div id="boot">DecompressionStream</div><!--shell:'+url+'-->', {headers:{'Content-Type':'text/html'}});
 }
 function responseMetadata(response, {redirected=false, url='', type='basic'}={}) {
   const clone=response.clone.bind(response);
@@ -165,7 +165,7 @@ test('an absent offline shell produces a defined error response', async () => {
 });
 
 test('cached resources are selected from the current cache, ignoring an unrelated stale match', async () => {
-  const url = 'https://mario.example.test/mario-run/app-part-1.gz?v=13160rc2';
+  const url = 'https://mario.example.test/mario-run/app-part-1.gz?v=13161a1';
   const storage = new Map([['unrelated-site-cache', new Map([[url, new Response('stale unrelated bytes')]])]]);
   const w = worker({ storage }); await w.dispatch('install'); await w.dispatch('activate');
   const actual = [...w.storage.values()].flatMap(entries => [...entries.keys()]).find(key => /app-part-1\.gz/.test(key) && !key.includes('unrelated'));
@@ -635,7 +635,7 @@ test('network authentication redirects are neither cached nor returned as naviga
 
 test('a successful HTTP login page or redirected gzip does not complete the installation',async()=>{
   for(const kind of ['html','redirect']){
-    const w=worker({network:async url=>url.endsWith('app-part-2.gz?v=13160rc2')?(kind==='html'?new Response('<html>Sign in</html>',{headers:{'Content-Type':'application/gzip'}}):responseMetadata(shellResponse(url),{url,redirected:true})):shellResponse(url)});
+    const w=worker({network:async url=>url.endsWith('app-part-2.gz?v=13161a1')?(kind==='html'?new Response('<html>Sign in</html>',{headers:{'Content-Type':'application/gzip'}}):responseMetadata(shellResponse(url),{url,redirected:true})):shellResponse(url)});
     await assert.rejects(w.dispatch('install'),/UNSAFE_APP_SHELL/);
     const ready=(await w.message({type:'MARIO_RUN_CACHE_STATUS'}))[0];assert.equal(ready.ready,false);
     assert.equal(w.counts.skipWaiting,0);
