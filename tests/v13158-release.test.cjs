@@ -26,7 +26,7 @@ test('V131.60 retains the immutable V131.57 reconstruction baseline and layers t
   assert.equal(BASE_COMMIT, published);
   assert.match(html, /PWA V131\.61/);
   assert.doesNotMatch(html, /PWA V131\.57/);
-  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.61.0-alpha.1');
+  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.61.0-alpha.2');
 });
 
 test('the first fragment changes only the reviewed write function and the two stray text nodes', () => {

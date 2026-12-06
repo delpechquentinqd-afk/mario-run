@@ -1,5 +1,10 @@
 # V131.61 — audit technique, premier lot
 
+**Alpha 1 validée physiquement par l’utilisateur sur Safari iPad le 6 décembre 2026** :
+35 élèves, relevés/corrections/rotations, pause GP, sauvegardes, sons et PDF hors ligne,
+pastilles portrait/paysage. Les limites ci-dessous décrivent les mesures de l’agent.
+[Suite : alpha 2](V13161-alpha2.md).
+
 ## Référence et architecture
 
 Partir de la V131.60 officielle `4d6c69bda83a814a03be7cf1a1ee46a554a4c436`, et non

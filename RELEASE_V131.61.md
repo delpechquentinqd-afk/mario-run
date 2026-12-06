@@ -1,4 +1,19 @@
-# Mario Run EPS V131.61 alpha 1 — premier lot d'audit
+# Mario Run EPS V131.61 alpha 2 — lisibilité et suivi
+
+## Lot 2
+
+Alpha 1 est validée physiquement sur Safari iPad par l’utilisateur. Alpha 2 ajoute
+les statuts enregistrés sur les cartes et historiques, une liste de progression
+réutilisant le suivi existant, la conservation des sections dépliées et des règles
+de retour à la ligne pour les noms longs, y compris dans les fiches A4.
+
+**417 tests réussis**, dont 13 nouveaux. Moteur PDF, personnages, notation,
+transactions de sauvegarde et minuteur inchangés. Aucun gain Safari revendiqué :
+la mesure de rendu navigateur est bloquée dans cet environnement.
+
+[Diagnostic, mesures avant/après et protocole alpha 2](docs/V13161-alpha2.md).
+
+## Lot 1 — conservé et validé
 
 Base officielle : V131.60, commit `4d6c69bda83a814a03be7cf1a1ee46a554a4c436`.
 Branche nouvelle `feat/v13161-regroupement`. Ne pas fusionner ni publier sans accord.

@@ -24,15 +24,15 @@ jobs:
       - run: npm test
       - name: Préparer l'archive complète de validation
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[archive]')
-        run: python scripts/archive-project.py V13161-audit1
+        run: python scripts/archive-project.py V13161-alpha2
       - name: Conserver l'archive téléchargeable
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[archive]')
         uses: actions/upload-artifact@v4
         with:
-          name: Mario_Run_EPS_V13161_AUDIT1_SOURCES_COMPLETES
+          name: Mario_Run_EPS_V13161_ALPHA2_SOURCES_COMPLETES
           path: |
-            output/Mario_Run_EPS_V13161-audit1_SOURCES_COMPLETES.zip
-            output/Mario_Run_EPS_V13161-audit1_SOURCES_COMPLETES.zip.sha256
-            output/Mario_Run_EPS_V13161-audit1_SOURCES_COMPLETES.zip.json
+            output/Mario_Run_EPS_V13161-alpha2_SOURCES_COMPLETES.zip
+            output/Mario_Run_EPS_V13161-alpha2_SOURCES_COMPLETES.zip.sha256
+            output/Mario_Run_EPS_V13161-alpha2_SOURCES_COMPLETES.zip.json
           compression-level: 0
           retention-days: 30
