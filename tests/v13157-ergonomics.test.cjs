@@ -1,3 +1,4 @@
+const {restoreTimers}=require('./helpers/approved-v13161.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -45,13 +46,16 @@ for (const [label, start, end] of [
       assert.equal(write.trim(), source('primary-storage-write.js').trim());
       assert.equal(delivered.split(write).length - 1, 1);
       delivered = delivered.replace(write, previousWrite).replace("  if(typeof v159RestoreBusy!=='undefined'&&v159RestoreBusy)return;\n", '');
+      delivered=restoreTimers(delivered,original);
     }
     assert.equal(delivered, block(original, start, end));
   });
 }
 
 test('V131.60 preserves the existing backup encoder, exported payload and normalization',()=>{
-  assert.equal(block(html,'function cloneJson(', 'function validBackupId('),block(original,'function cloneJson(', 'function validBackupId('));
+  const restored=block(html,'function cloneJson(', 'function validBackupId('),legacy=block(original,'function cloneJson(', 'function validBackupId(');
+  const a=block(html,'function pauseTimersInState(', 'function classBackupState('),b=block(original,'function pauseTimersInState(', 'function classBackupState(');
+  assert.equal(restored.replace(a,b),legacy);
   assert.equal(block(html,'function bytesToB64(', '// Limite aussi la taille'),block(original,'function bytesToB64(', 'async function decompressLegacyBackup('));
 });
 
@@ -77,27 +81,27 @@ test('V131.57 preserves every embedded asset and the card definitions', () => {
 test('the loader presentation and manifest stay unchanged while the worker verifies its boot marker', () => {
   const loader = readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(loader, /v=13160/);
-  assert.match(sw, /v131-60/);
+  assert.match(loader, /v=13161/);
+  assert.match(sw, /v131-61/);
   const scripts = [...loader.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0][1].trim(), source('boot-loader.js').trim());
   const withoutScript = document => document.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/g, '$1$2');
-  assert.equal(loader.split('<meta name="mario-run-shell" content="13160">').length,2);
-  assert.equal(withoutScript(loader).replace('<meta name="mario-run-shell" content="13160">',''), withoutScript(baseline('index.html').toString('utf8')));
+  assert.equal(loader.split('<meta name="mario-run-shell" content="13161">').length,2);
+  assert.equal(withoutScript(loader).replace('<meta name="mario-run-shell" content="13161">',''), withoutScript(baseline('index.html').toString('utf8')));
   assert.equal(sw.trim(), source('service-worker.js').trim());
   assert.equal(readFileSync(path.join(root, 'manifest.json'), 'utf8'), baseline('manifest.json').toString('utf8'));
 });
 
 test('the delivered V131.57 interface matches the reviewed UI source files', () => {
   for (const name of ['home-classes.js', 'home-overview.js', 'preparation-view.js', 'preparation-section.js', 'session-view.js', 'session-entry-ui.js', 'session-timer-ui.js', 'validation-state.js', 'session-commit.js', 'reading-validation.js', 'validation-ui.js']) {
-    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.60').trim();
+    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.61').trim();
     assert.ok(html.includes(code), `Missing delivered source: ${name}`);
   }
   for (const name of ['home-v13157.css', 'preparation-v13157.css', 'session-v13157.css']) {
     assert.ok(html.includes(source(name).trim()), `Missing delivered styles: ${name}`);
   }
-  assert.match(html, /PWA V131\.60/);
+  assert.match(html, /PWA V131\.61/);
 });
 
 function fixture() {

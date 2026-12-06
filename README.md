@@ -1,38 +1,55 @@
-# Mario Run EPS — V131.60 candidate de regroupement
+# Mario Run EPS
 
-Branche unique `feat/v13160-regroupement`, issue de la V131.58 publique
-(`2634687879c758cfb4668728fd8adbbaff7ed343`). Aucune fusion ou publication automatique.
+**Version officielle stable : V131.60**, publiée sur `main` au commit
+`4d6c69bda83a814a03be7cf1a1ee46a554a4c436`. L'utilisateur a confirmé la mise à jour
+Safari iPad et la conservation de ses classes.
 
-La V131.59 existante est intégrée : sauvegardes et restaurations sécurisées,
-formats anciens compatibles et état précédent récupérable. Les cartes et le suivi
-individuel affichent les moyennes et montants enregistrés sans changer les barèmes.
-Le bilan collectif, les détails repliables et les repères tactiles complètent ce
-regroupement, sur cette même branche.
+**Développement : V131.61 alpha 2**, branche `feat/v13161-regroupement`, créée depuis
+ce dernier état de `main`. Aucun changement direct de main, fusion, Release ou
+déploiement GitHub Pages sans accord explicite.
 
-[Fonctionnalités et validation Safari iPad](RELEASE_V131.60.md) · [Analyse et lots](docs/V13160-regroupement.md)
+[Référence V131.60](RELEASE_V131.60.md) · [Lot V131.61](RELEASE_V131.61.md) ·
+[Audit initial](docs/V13161-audit.md) · [Lot alpha 2 et contrôles iPad](docs/V13161-alpha2.md)
 
-Avec Node >=20 et l'historique Git local :
+## Construire et vérifier
+
+Application statique sans dépendance d'exécution ou installation npm nécessaire.
+Git, son historique local et Node >=20 sont nécessaires :
 
 ```sh
 npm run build
 npm run check
 npm test
 node scripts/build.cjs --extract
+node scripts/bench-v13161.cjs after
 ```
 
-La reconstruction existante conserve le socle technique V131.57 et la couche
-V131.58 validée. Les tests comparent aussi directement les blocs protégés à la
-V131.58 publiée et à la V131.59 retrouvée. Aucun retour à une ancienne application.
-L'extraction écrit le socle et l'application candidate lisible dans `work/`.
+La reconstruction conserve le socle technique V131.57 et applique les couches
+validées successives. Les remplacements sont vérifiés et les sources éditables
+sont dans `src/`. Le gzip médian et les médias restent protégés par les tests.
+L'extraction écrit les sources lisibles dans `work/` (ignoré par Git).
 
-Après chaque lot commité, `python scripts/archive-project.py LIBELLE` crée une
-archive ZIP autonome avec sources, ressources, tests, documentation et bundle Git
-local. Voir RESTAURER_SOURCES.txt dans l'archive pour une reconstruction sans GitHub.
-Les médias intégrés sont présents dans les trois gzip et la source lisible.
+Le benchmark mesure le CPU Node de fonctions réelles avec certaines dépendances
+simulées. Ce n'est pas une mesure de fluidité, de rendu, d'animation ou d'export
+PDF dans Safari. Il utilise exclusivement une classe fictive de 35 élèves.
 
-[Notes V131.59](RELEASE_V131.59.md) · [Référence V131.58](RELEASE_V131.58.md)
+## Données et archives
 
-Un commit de sauvegarde marqué [archive] génère une archive complète dans GitHub
-Actions, accessible depuis les contrôles de la PR et conservée
-30 jours et téléchargeable après connexion GitHub. Aucun déploiement Pages ou
-Release n’est effectué.
+Schéma de données 4, sauvegardes 2 et clés de stockage conservés. Une mise à jour
+ne doit pas supprimer les classes, cycles, résultats ni brouillons. Ne pas suivre
+les anciennes procédures d'effacement préparées pour les essais RC2 : les classes
+sont maintenant en utilisation et doivent être conservées.
+
+Après un lot stable commité :
+
+```sh
+python scripts/archive-project.py V13161-alpha2
+```
+
+Le ZIP contient sources, ressources, tests, documentation, sources reconstituées,
+empreintes et bundle Git autonome. `RESTAURER_SOURCES.txt` explique la reconstruction
+sans accès GitHub. Un commit de sauvegarde marqué `[archive]` conserve aussi une
+archive téléchargeable dans GitHub Actions pendant 30 jours. Aucun déploiement
+GitHub Pages n'est configuré par ces contrôles.
+
+[Historique V131.59](RELEASE_V131.59.md) · [Historique V131.58](RELEASE_V131.58.md)

@@ -6,6 +6,7 @@ function app(){
  const grades={},cycles=new Map(c.players.map(p=>[p.id,{count:3,avg:12}]));
  const esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
  const ctx=vm.createContext({console,esc,fmtDate:()=> 'date',cycleGradeForPlayer:(_c,p)=>cycles.get(p.id),sessionGradeForPlayer:(_c,_s,p)=>grades[p.id]||null,
+  evaluationProtocolForSession:(_c,s)=>({id:s.protocol||'protocole-a'}),sessionAssessmentType:s=>s.kind||'training',
   studentCharPill:()=>'<span class="student-char-pill">M</span>',v157DisclosureOpen:()=>false,fmtGrade:n=>String(n),v160GradeStatus:r=>r.note==null?'Non noté':r.note+'/20'});
  const a=html.indexOf('function v160RecordedNumber('),b=html.indexOf('function pCard(',a);assert.ok(a>0&&b>a);vm.runInContext(html.slice(a,b),ctx);
  return{ctx,c,grades,cycles};

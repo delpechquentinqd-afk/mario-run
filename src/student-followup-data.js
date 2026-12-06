@@ -37,7 +37,7 @@ function v160PlayerFollowup(c,p,cycle=cycleGradeForPlayer(c,p)){
   const rows=(c?.sessions||[]).map((session,index)=>{
     const grade=sessionGradeForPlayer(c,session,p),delta=session.deltas?.[p.id],protocol=evaluationProtocolForSession(c,session);
     const note=v160RecordedNumber(grade?.total);
-    return {session,number:index+1,grade,note,metrics:v160RecordedMetrics(delta),coins:v160RecordedCoins(delta),
+    return {session,number:index+1,grade,note,hasResult:!!delta,metrics:v160RecordedMetrics(delta),coins:v160RecordedCoins(delta),
       comparison:protocol?.id&&note!=null&&!grade?.provisional&&!grade?.excluded?`${protocol.id}:${!!grade.hasGP}:${sessionAssessmentType(session)}`:null};
   });
   const lastGraded=rows.filter(r=>r.comparison).at(-1);
