@@ -131,6 +131,8 @@ function reconstruct() {
   prefixByteDelta+=Buffer.byteLength(followupStyle);
   html=html.replaceAll('PWA V131.57','PWA V131.60').replaceAll('PWA V131.59','PWA V131.60').replaceAll("pwa:'V131.59'","pwa:'V131.60'").replaceAll('Mario_Run_Diagnostic_V131_59.json','Mario_Run_Diagnostic_V131_60.json');
   html=html.replaceAll('PWA V131.60','PWA V131.61').replaceAll("pwa:'V131.60'","pwa:'V131.61'").replaceAll('Mario_Run_Diagnostic_V131_60.json','Mario_Run_Diagnostic_V131_61.json');
+  // RC1 : seuls les libellés de version changent depuis alpha 2.
+  html=html.replaceAll('PWA V131.61','PWA V131.61 RC1').replaceAll("pwa:'V131.61'","pwa:'V131.61 RC1'");
   return {archived,parts,original,html,prefixByteDelta};
 }
 function buildArtifacts(){

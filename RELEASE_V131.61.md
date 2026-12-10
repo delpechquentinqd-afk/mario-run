@@ -1,4 +1,17 @@
-# Mario Run EPS V131.61 alpha 2 — lisibilité et suivi
+# Mario Run EPS V131.61 RC1 — candidate finale
+
+Gel fonctionnel après validation physique des deux lots par l'utilisateur sur
+Safari iPad (6 + 8 contrôles réussis). Les 417 tests d'alpha 2 sont conservés ;
+4 contrôles finaux supplémentaires portent le total à **421**.
+
+Le document RC1 est identique à alpha 2 hors libellés de version. Cache
+`v131-61-rc1`, artefacts `13161rc1`, livraison `131.61.0-rc.1`. Aucun changement des
+clés/schémas de stockage ou règles métier. Protocole d'actualisation volontaire
+V131.60 conservé. Aucune correction fonctionnelle supplémentaire justifiée.
+
+[Audit final, compatibilité et protocole court iPad](docs/V13161-RC1.md).
+
+**Ne pas fusionner la PR n°5 ni publier sur GitHub Pages sans accord explicite.**
 
 ## Lot 2
 
