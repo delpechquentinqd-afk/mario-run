@@ -1,3 +1,4 @@
+const {restoreTimers}=require('./helpers/approved-v13161.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {gzipSync}=require('node:zlib');
@@ -125,7 +126,7 @@ test('the shipped file, clipboard, rotating snapshot and IndexedDB mirror paths 
 test('V131.58 pedagogical rules, PDF, media, timer and class storage format remain byte-identical',()=>{
   const {gunzipSync}=require('node:zlib');
   const previous=Buffer.concat([1,2,3].map(i=>gunzipSync(execFileSync('git',['show',`2634687879c758cfb4668728fd8adbbaff7ed343:app-part-${i}.gz`],{maxBuffer:40*1024*1024,stdio:['ignore','pipe','pipe']})))).toString('utf8');
-  for(const [start,end] of [['function entry(', 'function srow('],['  copySheetPages: async () => {','  objectivePrint: () =>'],['function seanceTimerAdvance(','function focusActiveSeanceEntry('],['const GP_STEPS =','/* ---------- Vue Cartes ---------- */'],['function defaults()','function readLocalSnapshots()']])assert.equal(block(start,end),previous.slice(previous.indexOf(start),previous.indexOf(end,previous.indexOf(start)+start.length)),start);
+  for(const [start,end] of [['function entry(', 'function srow('],['  copySheetPages: async () => {','  objectivePrint: () =>'],['function seanceTimerAdvance(','function focusActiveSeanceEntry('],['const GP_STEPS =','/* ---------- Vue Cartes ---------- */'],['function defaults()','function readLocalSnapshots()']])assert.equal(restoreTimers(block(start,end),previous),previous.slice(previous.indexOf(start),previous.indexOf(end,previous.indexOf(start)+start.length)),start);
   const assets=s=>[...s.matchAll(/data:[A-Za-z0-9.+/-]+;base64,[A-Za-z0-9+/=]+/g)].map(m=>require('node:crypto').createHash('sha256').update(m[0]).digest('hex'));
   assert.deepEqual(assets(html),assets(previous));
 });

@@ -98,7 +98,7 @@ function application() {
     block('let seanceTimerInterval=', 'function focusActiveSeanceEntry('),
     block('function terrainReleveIndex(', '/* Saisie terrain'),
     block('function releveSummary(', 'function sessionSpeedAdjustment('),
-    source('validation-state.js'), source('session-commit.js'), source('reading-validation.js'), source('validation-ui.js'),
+    source('validation-state.js'), source('session-cancel.js'), source('session-commit.js'), source('reading-validation.js'), source('validation-ui.js'),
     block('function cloneJson(', 'function backupDateTime('),
     'let S; globalThis.api = { defaults, migrate, normalizeRestoredState, makeBackupEnvelope,',
     'validateBackupEnvelope, encodeBackupEnvelope, decodeBackupCode, calc, sessionCoinSnapshot,',
@@ -108,7 +108,7 @@ function application() {
     'v157SyncValidationButtons, v157ReadingCooldownKey, v157ReadingCooling, v157BlockReadingTaps,',
     'v157ValidateReading, v157CorrectReading, v157ReadingValidated, v157ReadingKey,',
     'v157ReadingIdentityMatches, v157CanEditReading, v157CanEditCourse, v157CanEditCourseForAll,',
-    'tickSeanceTimer, readingPrompt:()=>v160ReadingPrompt, readingNotice:()=>v160ReadingNotice, v160PromptData, v160ConfirmMissingReading, v160CompleteMissingReading, v160ReviewLastCourse, v157ReadingValidationControls, seanceSegmentInfo, seanceGroups, setCurrentParticipation, v160RecordedParticipants, v157ReadingSegmentForPlayer, setState(value) { S = value; }, getState() { return S; }, schema: DATA_SCHEMA_VERSION };',
+    'v161CancelSession, tickSeanceTimer, readingPrompt:()=>v160ReadingPrompt, readingNotice:()=>v160ReadingNotice, v160PromptData, v160ConfirmMissingReading, v160CompleteMissingReading, v160ReviewLastCourse, v157ReadingValidationControls, seanceSegmentInfo, seanceGroups, setCurrentParticipation, v160RecordedParticipants, v157ReadingSegmentForPlayer, setState(value) { S = value; }, getState() { return S; }, schema: DATA_SCHEMA_VERSION };',
   ].join('\n'), context, { filename: 'actual-validation-and-backups.js' });
   return {
     ...context.api, ui: context.ui, asks, rawCallbacks, counts, buttons, toasts,

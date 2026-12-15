@@ -27,7 +27,7 @@ function fullBackupState(){
 function pauseTimersInState(state){
   const now=Date.now();
   (state?.classes||[]).forEach(c=>{
-    if(c.gp?.t0){c.gp.acc=Math.max(0,Number(c.gp.acc)||0)+Math.max(0,now-c.gp.t0);c.gp.t0=null;}
+    [c.gp,...Object.values(c.gpProfiles||{})].forEach(timer=>{if(timer?.t0){timer.acc=Math.max(0,Number(timer.acc)||0)+Math.max(0,now-timer.t0);timer.t0=null;}});
     if(c.draft?.timer?.t0){const t=c.draft.timer;t.acc=Math.max(0,Number(t.acc)||0)+Math.max(0,now-t.t0);t.t0=null;}
     if(c.warmupState?.t0){const w=c.warmupState;w.acc=Math.max(0,Number(w.acc)||0)+Math.max(0,now-w.t0);w.t0=null;}
   });

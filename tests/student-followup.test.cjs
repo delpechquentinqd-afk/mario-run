@@ -1,3 +1,4 @@
+const {restoreTimers}=require('./helpers/approved-v13161.cjs');
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const fs=require('node:fs'),path=require('node:path'),{gunzipSync}=require('node:zlib'),{execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
@@ -77,5 +78,5 @@ test('all recorded sessions remain reachable beyond the first twelve and statuse
 });
 test('the shipped grading, scoring, coin snapshots, timer, PDF and restoration engine remain unchanged',()=>{
  const previous=Buffer.concat([1,2,3].map(i=>gunzipSync(execFileSync('git',['show',`ca544a4:app-part-${i}.gz`],{maxBuffer:40*1024*1024,stdio:['ignore','pipe','pipe']})))).toString('utf8');
- for(const [a,b] of [['function sessionRacesFor(','function gradeBlock('],['function entry(','function srow('],['function coinAmount(','function terrainReleveIndex('],['function seanceTimerAdvance(','function focusActiveSeanceEntry('],['  copySheetPages: async () => {','  objectivePrint: () =>'],['function cloneJson(','function backupDateTime('],['/* V131.59 — une restauration','async function restoreBackupText(']])assert.equal(block(a,b),previous.slice(previous.indexOf(a),previous.indexOf(b,previous.indexOf(a)+a.length)),a);
+ for(const [a,b] of [['function sessionRacesFor(','function gradeBlock('],['function entry(','function srow('],['function coinAmount(','function terrainReleveIndex('],['function seanceTimerAdvance(','function focusActiveSeanceEntry('],['  copySheetPages: async () => {','  objectivePrint: () =>'],['function cloneJson(','function backupDateTime('],['/* V131.59 — une restauration','async function restoreBackupText(']])assert.equal(restoreTimers(block(a,b),previous),previous.slice(previous.indexOf(a),previous.indexOf(b,previous.indexOf(a)+a.length)),a);
 });

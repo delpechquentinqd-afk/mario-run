@@ -49,3 +49,17 @@
 .v160-reading-confirm{flex:1 1 100%;background:#fff8df;border:2px solid #e4b734;border-radius:12px;padding:14px;font-size:16px;line-height:1.45}
 .v160-reading-confirm p{margin:8px 0}.v160-reading-confirm .row{flex-wrap:wrap;gap:8px}.v160-reading-confirm .btn{min-height:48px!important;white-space:normal}
 .v160-reading-notice{flex:1 1 100%;font-size:16px;line-height:1.45;background:#eef5ff;border:1px solid #a9c5e8;border-radius:10px;padding:12px;margin:6px 0}
+
+/* V131.61 alpha 2 — états lisibles, noms longs ; aucun style de personnage modifié. */
+.v160-cycle-caption{font-size:13px}
+.v160-student-card .pc-stats{gap:5px 10px;line-height:1.45}
+.v160-card-rewards{font-size:14px;overflow-wrap:anywhere}
+.v160-bonus,.v160-malus{font-size:14px}
+.v161-card-status{display:block;color:#253b59;font-weight:750;margin:5px 0;line-height:1.5}
+.v161-level-caption{display:block;font-size:12px;line-height:1.4;color:#52637b;margin-top:4px}
+.v160-pupil-links .btn{min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.45}
+.v160-bilan-grades{min-width:0;overflow-wrap:anywhere}
+/* Les colonnes de fiches ne doivent pas être élargies par un nom sans espaces. */
+.grade-sheet .grade-name{overflow-wrap:anywhere;word-break:normal}
+.work-group-list li{grid-template-columns:30px minmax(0,1fr) auto}
+.work-group-list li>span:nth-child(2)>b{min-width:0;overflow-wrap:anywhere;word-break:normal}
