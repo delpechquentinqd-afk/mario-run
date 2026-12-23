@@ -39,20 +39,21 @@ function observation(options={}){
  vm.runInContext(functionCode('grandPrixObservationSummary'),ctx);h.c.gp={...h.c.gp,cardPrice:35};h.state.preparation.gpMinutes=15;h.state.preparation.gpSheetText='Relais préparé : 6 tours Mario, 4 tours Luigi <fictif>';
  return {...h,ctx};
 }
-test('points observation removes the paragraph under Luigi and reuses the prepared Grand Prix with its text and price',()=>{
+test('points observation retains the prepared Grand Prix and removes the old paragraph under Luigi',()=>{
  const h=observation(),{ctx,c,d,state}=h,before=JSON.stringify(state),sheet=ctx.pointsObservation(c,d);
  assert.doesNotMatch(sheet,/points-sheet-note|aucun ajustement automatique de VMA par ce score/);assert.match(sheet,/Relais préparé : 6 tours Mario, 4 tours Luigi &lt;fictif&gt;/);assert.match(sheet,/Prix d’une carte :<\/b> 35/);assert.match(sheet,/Bilan des deux coureurs/);
  assert.ok(sheet.indexOf('gp-observation-summary')>sheet.lastIndexOf('points-paper-total'));assert.equal(JSON.stringify(state),before);assert.match(ctx.pointsMaximumHtml(ctx.pointsTarget(c.players[0],d.courses[0],d)),/sans temps de virage/);
 });
 test('a session prepared without Grand Prix prints no Grand Prix and adds none to saved data',()=>{
- const h=observation();h.state.preparation.gpMinutes=0;const before=JSON.stringify(h.state);assert.doesNotMatch(h.ctx.pointsObservation(h.c,h.d),/gp-observation-summary|points-sheet-note/);assert.match(h.ctx.pointsObservation(h.c,h.d),/Séance préparée sans Grand Prix/);assert.equal(JSON.stringify(h.state),before);
+ const h=observation();h.state.preparation.gpMinutes=0;const before=JSON.stringify(h.state);const sheet=h.ctx.pointsObservation(h.c,h.d);assert.doesNotMatch(sheet,/gp-observation-summary|points-sheet-note/);assert.match(sheet,/Séance préparée sans Grand Prix/);assert.equal(JSON.stringify(h.state),before);
 });
-test('35 pupils and several point courses show Grand Prix once per pair on the first observation page',()=>{
- const h=observation({pupils:35,courses:2}),sheet=h.ctx.pointsObservation(h.c,h.d),groups=h.ctx.seanceGroups(h.c,h.d),pairs=Math.max(groups.one.length,groups.two.length);
- assert.equal((sheet.match(/class="obs-pair-sheet points-sheet"/g)||[]).length,pairs*2);assert.equal((sheet.match(/class="gp-observation-summary"/g)||[]).length,pairs);assert.match(sheet.split('</section>')[0],/gp-observation-summary/);
- const blank=h.ctx.pointsObservation(h.c,h.d,true);assert.equal((blank.match(/class="gp-observation-summary"/g)||[]).length,1);assert.match(blank,/Classe : ________________/);assert.match(blank,/Relais préparé/);
+function observationPages(html){return [...html.matchAll(/<section class="obs-pair-sheet points-sheet"[^>]*>[\s\S]*?<\/section>/g)].map(x=>x[0]);}
+test('35 pupils and two courses use one page per pair with Grand Prix only after both courses',()=>{
+ const h=observation({pupils:35,courses:2}),sheet=h.ctx.pointsObservation(h.c,h.d),groups=h.ctx.seanceGroups(h.c,h.d),pairs=Math.max(groups.one.length,groups.two.length),pages=observationPages(sheet);
+ assert.equal(pages.length,pairs);assert.equal((sheet.match(/class="gp-observation-summary"/g)||[]).length,pairs);
+ for(const page of pages){assert.equal((page.match(/class="points-course-block"/g)||[]).length,2);assert.ok(page.indexOf('gp-observation-summary')>page.lastIndexOf('points-paper-total'));}
+ const blank=h.ctx.pointsObservation(h.c,h.d,true);assert.equal(observationPages(blank).length,1);assert.match(blank,/Classe : ________________/);assert.match(blank,/Relais préparé/);
 });
-
 function installSheetRoutes(ctx){
  Object.assign(ctx,{VIEWS:{}});ctx.A.copySheetPages=()=>ctx.ui.sheet.html;
  const start=html.indexOf('VIEWS.fiches = () => {'),end=html.indexOf('function seanceJourney(',start);
@@ -60,14 +61,28 @@ function installSheetRoutes(ctx){
  assert.ok(start>=0&&end>start&&a>=0&&b>a);
  vm.runInContext(functionCode('inlineSheetView')+'\n'+html.slice(start,end)+'\nObject.assign(A,{'+html.slice(a,b)+'});',ctx);
 }
-test('real observation view and A4 export show Grand Prix on the first sheet of a multi-course session',()=>{
- const h=observation({courses:3}),{ctx,state}=h;installSheetRoutes(ctx);ctx.ui.sheetsSub='observation';const before=JSON.stringify(state),view=ctx.VIEWS.fiches();
- const first=/<section class="obs-pair-sheet points-sheet">[\s\S]*?<\/section>/.exec(view)?.[0];assert.ok(first);assert.match(first,/gp-observation-summary/);assert.match(first,/Relais préparé/);
- ctx.A.sheetA4({kind:'observation'});const exported=ctx.ui.sheet.html;assert.equal((exported.match(/class="gp-observation-summary"/g)||[]).length,1);assert.match(exported.split('</section>')[0],/gp-observation-summary/);assert.equal(JSON.stringify(state),before);
+test('real observation view and A4 export keep three courses on recto/verso with Grand Prix only at the end',()=>{
+ const h=observation({courses:3}),{ctx,state}=h;installSheetRoutes(ctx);ctx.ui.sheetsSub='observation';const before=JSON.stringify(state),view=ctx.VIEWS.fiches(),pages=observationPages(view);
+ assert.equal(pages.length,2);assert.doesNotMatch(pages[0],/gp-observation-summary/);assert.match(pages[1],/gp-observation-summary/);assert.ok(pages[1].indexOf('gp-observation-summary')>pages[1].lastIndexOf('points-paper-total'));
+ ctx.A.sheetA4({kind:'observation'});const exported=observationPages(ctx.ui.sheet.html);assert.equal(exported.length,2);assert.equal((exported.join('').match(/class="points-course-block"/g)||[]).length,3);assert.doesNotMatch(exported[0],/gp-observation-summary/);assert.match(exported[1],/gp-observation-summary/);assert.equal(JSON.stringify(state),before);
 });
-test('choosing a prepared point session without a draft retains Grand Prix in the real observation route',()=>{
- const h=observation({courses:2}),{ctx,c,state}=h;c.draft=null;state.seanceCfg.device='points';state.seanceCfg.courses.forEach(co=>{co.dur=90;co.releveSec=90;});installSheetRoutes(ctx);ctx.ui.sheetsSub='observation';const view=ctx.VIEWS.fiches();assert.match(view.split('</section>')[0],/gp-observation-summary/);assert.match(view,/Prix d’une carte :<\/b> 35/);
+test('a prepared point session without a draft keeps the correct Grand Prix after the last course',()=>{
+ const h=observation({courses:2}),{ctx,c,state}=h;c.draft=null;state.seanceCfg.device='points';state.seanceCfg.courses.forEach(co=>{co.dur=90;co.releveSec=90;});installSheetRoutes(ctx);ctx.ui.sheetsSub='observation';const pages=observationPages(ctx.VIEWS.fiches());assert.equal(pages.length,1);assert.ok(pages[0].indexOf('gp-observation-summary')>pages[0].lastIndexOf('points-paper-total'));assert.match(pages[0],/Prix d’une carte :<\/b> 35/);
 });
 test('real objective A4 sheet prints the objective and points without any maximum-theoretical annotation',()=>{
  const h=observation(),{ctx,c,d}=h;installSheetRoutes(ctx);ctx.A.sheetA4({kind:'objective'});const sheet=ctx.ui.sheet.html;assert.match(sheet,/Objectif/);assert.match(sheet,/64/);assert.doesNotMatch(sheet,/maximums? théoriques?/i);assert.match(ctx.pointsMaximumHtml(ctx.pointsTarget(c.players[0],d.courses[0],d)),/Maximum théorique : 64/);
+});
+test('one to five courses never exceed two A4 sides per pair, retain every counter and keep Grand Prix solely at the end',()=>{
+ const h=observation({pupils:35,courses:5}),all=h.d.courses.slice(),groups=h.ctx.seanceGroups(h.c,h.d),pairCount=Math.max(groups.one.length,groups.two.length);
+ for(let count=1;count<=5;count++)for(const gpMinutes of [0,15])for(const blank of [false,true]){
+  h.d.courses=all.slice(0,count);h.state.preparation.gpMinutes=gpMinutes;const before=JSON.stringify(h.state),sheet=h.ctx.pointsObservation(h.c,h.d,blank),pages=observationPages(sheet),sides=count<=2?1:2,pairs=blank?1:pairCount;
+  assert.equal(pages.length,pairs*sides);assert.equal((sheet.match(/class="points-tallies"/g)||[]).length,pairs*count*6);
+  for(let i=0;i<pairs;i++){
+   const packet=pages.slice(i*sides,(i+1)*sides);assert.ok(packet.length<=2);assert.equal((packet.join('').match(/class="points-course-block"/g)||[]).length,count);
+   assert.equal((packet.join('').match(/class="gp-observation-summary"/g)||[]).length,gpMinutes?1:0);
+   if(sides===2)assert.doesNotMatch(packet[0],/gp-observation-summary/);
+   if(gpMinutes)assert.ok(packet.at(-1).indexOf('gp-observation-summary')>packet.at(-1).lastIndexOf('points-paper-total'));
+  }
+  assert.equal(JSON.stringify(h.state),before);
+ }
 });

@@ -4,7 +4,7 @@
 après validation utilisateur et fusion de la PR n°6. La V131.61 reste conservée
 dans l'historique Git.
 
-**En développement : V131.63 alpha 2**, branche `feat/v13163-durations-fiches` :
+**En développement : V131.63 alpha 3**, branche `feat/v13163-durations-fiches` :
 menu de durée en minutes et fiche d'observation avec Grand Prix pour la course
 aux points. La version officielle reste inchangée tant que cette proposition
 n'est pas validée puis explicitement autorisée à la publication.
@@ -49,7 +49,7 @@ sont maintenant en utilisation et doivent être conservées.
 Après un lot stable commité :
 
 ```sh
-python scripts/archive-project.py V13163-alpha2
+python scripts/archive-project.py V13163-alpha3
 ```
 
 Le ZIP contient sources, ressources, tests, documentation, sources reconstituées,

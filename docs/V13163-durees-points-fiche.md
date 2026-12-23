@@ -1,11 +1,11 @@
-# V131.63 alpha 2 — Course aux points : durée et fiches
+# V131.63 alpha 3 — Course aux points : durée et fiches
 
 Branche `feat/v13163-durations-fiches`, PR n°7, depuis la V131.62 officielle sur
 main (`27fe61c3e03c2d3ea65dd30e3bfb8f77d8e92da3`). Aucun changement de main ou du
 site public par ce lot. Les demandes concernent uniquement la course aux points.
 Les plots, la course en huit et leurs fiches ne changent pas.
 
-## Durées proposées
+## Durées et objectifs
 
 Le menu natif propose exactement cinq choix : **1 min 30 s, 3 min, 6 min, 9 min,
 12 min**, en affichage Essentiel, Avancé et Expert. Les valeurs sont conservées
@@ -18,54 +18,66 @@ garde sa durée, son barème et sa VMA de départ. Le calcul entier des trajets,
 allures 50/90/120 %, les trois compteurs, les pièces, les notes et les protections
 de sauvegarde sont conservés.
 
-## Fiches
-
 La fiche d'objectifs affiche **Objectif (points)** et les valeurs individuelles.
 L'annotation « maximum théorique » et le paragraphe explicatif sont retirés de
-cette fiche. Le calcul ne change pas ; l'explication du maximum théorique reste
-accessible dans l'interface de préparation/saisie.
+cette fiche. Le calcul ne change pas ; l'explication reste accessible dans
+l'interface de préparation/saisie.
 
-Le paragraphe technique après Luigi reste retiré de la fiche d'observation.
-L'alpha 1 n'ajoutait le Grand Prix qu'après la dernière course : les premières
-pages de l'onglet Observation et de l'export A4 n'en contenaient pas. Ce défaut a
-été reproduit par trois tests passant par les véritables vues et actions A4.
+## Observation : un recto ou un recto verso maximum par binôme
 
-Désormais, **la première fiche de course** reprend l'encadré Grand Prix existant
-avec le texte préparé/personnalisé, le prix des cartes et les bilans. Il est visible
-dès la première page, une seule fois par binôme et par séance, y compris avec
-plusieurs courses et sur les fiches vierges.
-Si la séance est préparée sans Grand Prix, une mention explicite le précise au
-lieu d'ajouter un Grand Prix fictif.
+L'ancien générateur produisait une page A4 par course : le Grand Prix de fin de
+séance arrivait donc en page 3 à 5 pour une séance de 3 à 5 courses.
 
-Les styles GP compacts restent limités à cette fiche A4. Les zones de bâtons,
-totaux et personnages ne sont pas modifiés. Le moteur PDF reste identique.
+Les courses sont maintenant regroupées par binôme :
+
+- 1 ou 2 courses : une page A4.
+- 3 à 5 courses : deux pages A4 maximum, prévues pour un recto verso.
+- Le Grand Prix apparaît **une seule fois, uniquement après la dernière course**,
+  dans la dernière page du binôme. Il ne crée jamais de page supplémentaire.
+
+Chaque course utilise un tableau commun : trois lignes de trajets/allures et
+barème partagé, puis des colonnes indépendantes Mario et Luigi pour les bâtons,
+nombres et points. Les deux totaux finaux restent distincts. Aucune course, zone
+de bâtons ou valeur d'objectif n'est supprimée pour réduire le nombre de pages.
+Les personnages et les noms sont conservés en tête de chaque côté de la fiche.
+Le paragraphe technique après Luigi reste retiré.
+
+L'encadré Grand Prix réutilise le générateur existant avec le texte préparé ou
+personnalisé, le prix des cartes et les bilans. Si la séance est préparée sans
+Grand Prix, une mention explicite le précise sur la dernière page.
+
+La fiche vierge suit le même gabarit d'une ou deux pages. Un export nominatif de
+classe contient une fiche par binôme : avec 35 élèves, jusqu'à 18 rectos versos.
+Le moteur PDF et les médias restent inchangés ; seuls le gabarit et les styles de
+la fiche aux points évoluent.
 
 ## Vérifications
 
-La suite comprend 458 tests : 445 tests antérieurs à ce lot et 13 tests ciblés.
-Les nouveaux tests couvrent les vrais parcours `VIEWS.fiches` et `A.sheetA4` :
-première fiche d'une séance de plusieurs courses, choix d'une préparation sans
-brouillon, valeurs d'objectifs sans annotation, paramètres GP et absence de GP.
+La suite comprend 459 tests : 445 tests antérieurs à ce lot et 14 tests ciblés.
+Les parcours réels `VIEWS.fiches` et `A.sheetA4` sont couverts : préparation sans
+brouillon, conservation de toutes les courses en recto verso, position finale et
+unique du GP, objectifs sans annotation. Des tests parcourent 1 à 5 courses, avec
+et sans GP, fiches vierges et 35 élèves ; ils vérifient le plafond de deux pages
+par binôme et les six zones de bâtons par course (trois pour chaque coureur).
 S'ajoutent les trois modes de préparation, les cinq choix de durée, les anciennes
-valeurs, le recalcul, la conservation d'un brouillon commencé et les sauvegardes,
-ainsi que 35 élèves et les autres dispositifs.
+valeurs, le recalcul, la conservation d'un brouillon commencé et les sauvegardes.
 
 Le navigateur automatisé local est indisponible dans cet environnement
 (`setsockopt: Operation not permitted`). Ces vérifications fonctionnelles des
 vues et contenus A4 ne constituent pas une validation physique Safari ni une
-mesure de mise en page. Les marges, le texte GP long et la lisibilité A4 restent
-à confirmer sur iPad.
+mesure de mise en page. Les marges, le texte GP long et la lisibilité à taille
+réelle restent à confirmer sur iPad.
 
 ## Contrôle court Safari iPad
 
-1. Dans la copie privée, revenir à l'accueil et accepter **V131.63 alpha 2**, sans
+1. Dans la copie privée, revenir à l'accueil et accepter **V131.63 alpha 3**, sans
    effacer les classes ou réimporter par-dessus des données existantes.
-2. Préparer une séance de plusieurs courses aux points avec Grand Prix. Vérifier
-   les cinq durées proposées, puis ouvrir Observation : le GP doit figurer dès la
-   première fiche, une fois par binôme. Vérifier aussi l'export PDF A4.
-3. Ouvrir la fiche d'objectifs : les valeurs restent identiques, le libellé est
-   « Objectif (points) », sans l'annotation « maximum théorique ».
-4. Préparer une séance sans GP : sa fiche doit l'indiquer explicitement. Contrôler
-   ensuite portrait/paysage, noms longs, texte GP personnalisé et export hors ligne.
+2. Préparer 3 à 5 courses aux points avec Grand Prix. Ouvrir Observation : la fiche
+   vierge doit comporter deux pages maximum, avec le GP uniquement à la fin du verso,
+   après la dernière course. Vérifier également l'export PDF A4.
+3. Vérifier les cinq durées proposées et la fiche d'objectifs : les valeurs restent
+   identiques, le libellé est « Objectif (points) », sans « maximum théorique ».
+4. Tester une ou deux courses (un recto), puis une séance sans GP. Contrôler les noms
+   longs, les zones d'écriture, le texte GP personnalisé et l'export hors ligne.
 
 Ne pas effacer de classes réelles. Ce lot n'autorise aucune publication officielle.

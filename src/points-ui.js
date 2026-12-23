@@ -43,13 +43,19 @@ function pointsObjectives(c,cfg,bare=false,rowsOverride=null,pageInfo=null,colum
 }
 function pointsObservation(c,cfg,blank=false){
   const groups=seanceGroups(c,cfg),pairs=blank?[{a:null,b:null}]:Array.from({length:Math.max(groups.one.length,groups.two.length)},(_,i)=>({a:groups.one[i],b:groups.two[i]}));
-  const grandPrix=Number(S.preparation?.gpMinutes??15)>0?grandPrixObservationSummary(c):'<p class="points-no-gp">Séance préparée sans Grand Prix.</p>';
-  const pages=[];
-  for(const [ci,co] of (cfg.courses||[]).entries()){
-    const q=pointsParams(co,cfg);if(!q)continue;
-    for(const pair of pairs){
-      const runner=(p,label)=>`<div class="points-runner"><h3>${p?observationCharPill(charOf(p),runnerLabel(p)):observationCharPill(roleChar(label==='Mario'?'mario':'luigi'),label)} ${p?esc(p.name):'Coureur '+label+' : __________________'}</h3><p>${p?'Maximum théorique : '+pointsFmt(pointsTarget(p,co,cfg)?.points)+' points':'Maximum théorique : ______ points'}</p><table class="obs-pair-table points-observation-table"><thead><tr><th>Trajet</th><th>Allure</th><th class="points-tally-column">Bâtons</th><th>Nombre</th><th>Pts/trajet</th><th>Points obtenus</th></tr></thead><tbody>${POINTS_ROUTES.map(r=>`<tr><th>${r.label}</th><td>${r.pace}</td><td class="points-tallies"></td><td></td><td>${pointsFmt(q[r.award])}</td><td></td></tr>`).join('')}</tbody></table><p class="points-paper-total"><b>Total final : __________________ points</b></p></div>`;
-      pages.push(`<section class="obs-pair-sheet points-sheet">${sheetHeader('Course aux points · course '+(ci+1),WORK_HEADER_IMAGE)}<p><b>Classe : ${blank?'________________':esc(c.name)} · durée ${pointsFmt(co.dur)} secondes</b><br>Terrain : ${pointsTerrainText(q)} · date : ____ / ____ / ____</p><p>${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>${runner(pair.a,'Mario')}${runner(pair.b,'Luigi')}${ci===0?grandPrix:''}</section>`);
-    }
-  }return pages.join('');
+  const courses=(cfg.courses||[]).map((co,ci)=>({co,ci,q:pointsParams(co,cfg)})).filter(item=>item.q);
+  if(!courses.length)return '';
+  const hasGrandPrix=Number(S.preparation?.gpMinutes??15)>0,grandPrix=hasGrandPrix?grandPrixObservationSummary(c):'<p class="points-no-gp">Séance préparée sans Grand Prix.</p>';
+  // One packet per pair, at most two A4 sections; no course or counter is dropped.
+  const split=courses.length<=2?courses.length:Math.ceil(courses.length/2),parts=[courses.slice(0,split),courses.slice(split)].filter(part=>part.length),pages=[];
+  const identity=(p,role)=>`<div class="points-paper-person">${p?observationCharPill(charOf(p),runnerLabel(p)):observationCharPill(roleChar(role.toLowerCase()),'Coureur '+role)}<span><b>${role} · ${p?esc(p.name):'________________________'}</b><small>VMA : ${p?pointsFmt(pointsVma(p,cfg)):'______'} km/h</small></span></div>`;
+  const courseBlock=({co,ci,q},pair)=>{
+    const goal=p=>p?pointsFmt(pointsTarget(p,co,cfg)?.points):'______';
+    const rows=POINTS_ROUTES.map(route=>`<tr><th>${route.label}<small class="points-pace">${route.pace}</small></th><td>${pointsFmt(q[route.award])}</td><td class="points-tallies"></td><td></td><td></td><td class="points-tallies"></td><td></td><td></td></tr>`).join('');
+    return `<div class="points-course-block" data-course="${ci}"><div class="points-course-heading"><b>Course ${ci+1} · durée ${pointsFmt(co.dur)} secondes</b> · ${pointsTerrainText(q)}</div><div class="points-course-targets">Objectif Mario : ${goal(pair.a)} points · Objectif Luigi : ${goal(pair.b)} points</div><table class="obs-pair-table points-observation-table points-joint-table"><colgroup><col style="width:16%"><col style="width:8%"><col style="width:22%"><col style="width:8%"><col style="width:8%"><col style="width:22%"><col style="width:8%"><col style="width:8%"></colgroup><thead><tr><th rowspan="2">Trajet / allure</th><th rowspan="2">Pts / trajet</th><th colspan="3">Mario</th><th colspan="3">Luigi</th></tr><tr><th>Bâtons</th><th>Nombre</th><th>Points</th><th>Bâtons</th><th>Nombre</th><th>Points</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="points-paper-total"><th colspan="2">Total final</th><td colspan="3">Mario : __________ points</td><td colspan="3">Luigi : __________ points</td></tr></tfoot></table></div>`;
+  };
+  pairs.forEach((pair,pairIndex)=>parts.forEach((part,side)=>{
+    pages.push(`<section class="obs-pair-sheet points-sheet" data-points-pair="${pairIndex}" data-points-page="${side+1}">${sheetHeader('Course aux points · Observation',WORK_HEADER_IMAGE)}<div class="points-paper-meta"><b>Classe : ${blank?'________________':esc(c.name)}</b> · date : ____ / ____ / ____ · page ${side+1}/${parts.length}</div><div class="points-paper-people">${identity(pair.a,'Mario')}${identity(pair.b,'Luigi')}</div>${side===0?`<p class="points-paper-instructions">${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>`:''}${part.map(item=>courseBlock(item,pair)).join('')}${side===parts.length-1?grandPrix:''}</section>`);
+  }));
+  return pages.join('');
 }
