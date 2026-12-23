@@ -63,7 +63,7 @@ test('old points drafts keep their recorded protocol and values; plots and figur
 });
 test('observation A4 has exactly three trajectory rows per pupil, current prices, duration, tally zones and long names',()=>{
  const h=fixture(),{app,c,d,state}=h,ctx=app.context;c.players[0].name='Prénom composé NomSansEspacesTrèsLong'.repeat(3)+' <fictif>';d.courses[0].pointsSpec.diagPts=7;state.seanceCfg.deviceCfg.points.diagPts=99;
- const sheet=ctx.pointsObservation(c,d);assert.equal((sheet.match(/class="points-tallies"/g)||[]).length,6);assert.match(sheet,/180 secondes/);assert.match(sheet,/40 × 20/);assert.match(sheet,/>7<\/td>/);assert.doesNotMatch(sheet,/>99<\/td>|<fictif>/);assert.match(sheet,/&lt;fictif&gt;/);assert.match(sheet,/Total final/);assert.match(sheet,/Marche/);assert.match(sheet,/Sprint/);assert.match(sheet,/sans temps de virage/);
+ const sheet=ctx.pointsObservation(c,d);assert.equal((sheet.match(/class="points-tallies"/g)||[]).length,6);assert.match(sheet,/180 secondes/);assert.match(sheet,/40 × 20/);assert.match(sheet,/>7<\/td>/);assert.doesNotMatch(sheet,/>99<\/td>|<fictif>/);assert.match(sheet,/&lt;fictif&gt;/);assert.match(sheet,/Total final/);assert.match(sheet,/Marche/);assert.match(sheet,/Sprint/);assert.doesNotMatch(sheet,/points-sheet-note/);
  const table=ctx.pointsObjectives(c,d);assert.match(table,/maximum théorique/);assert.match(table,/112/);assert.doesNotMatch(table,/Math\.round|80 %/);
 });
 test('three controls stay tactile, final score is automatic and no manual target/walk action is rendered',()=>{
@@ -96,7 +96,7 @@ test('invalid input stays visibly rejected and cannot validate the previous acce
 test('real preparation and session views expose the three counters, exact duration and matching instructions',()=>{
  const h=fixture({pupils:35}),ctx=h.app.context,prep=ctx.seanceConfigPanel(h.c,h.state.seanceCfg),session=ctx.seanceEntry(h.c);
  for(const key of ['lengthM','widthM','widthPts','lengthPts','diagPts'])assert.match(prep,new RegExp('data-key="'+key+'"'));
- assert.match(prep,/type="number"[^>]*value="180"[^>]*data-f="courseDur"/);assert.doesNotMatch(prep,/data-f="courseIntensity"|data-f="courseReleveSec"/);
+ assert.match(prep,/data-f="courseDur"[^>]*aria-label="Durée course 1 en minutes"/);assert.match(prep,/value="180" selected>3 min/);assert.doesNotMatch(prep,/data-f="courseIntensity"|data-f="courseReleveSec"/);
  const inf=ctx.seanceSegmentInfo(h.d),groups=ctx.seanceGroups(h.c,h.d),n=(inf.group===1?groups.one:groups.two).length;
  assert.equal((session.match(/data-f="pointsCount"/g)||[]).length,n*3);assert.match(session,/Course aux points · relevé final/);assert.match(session,/Renseigne les trois compteurs/);assert.match(session,/id="seance-timer-value"/);assert.doesNotMatch(session,/La cible 🎯 remplit|data-a="cpWalk"/);
 });

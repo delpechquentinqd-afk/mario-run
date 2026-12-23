@@ -1,8 +1,30 @@
 /* All figures below are read from the same model used for the score/snapshot. */
+function pointsDurationOptions(selected){
+  const value=typeof selected==='number'||typeof selected==='string'&&selected.trim()!==''?Number(selected):NaN;
+  const valid=Number.isFinite(value)&&value>0;
+  const values=[...new Set([...DURS,...Array.from({length:60},(_,i)=>(i+1)*60),...(valid?[value]:[])])].sort((a,b)=>a-b);
+  const label=seconds=>{
+    const minutes=seconds/60,rounded=Math.round(minutes*100)/100;
+    return Math.abs(minutes-rounded)<1e-10?String(rounded).replace('.',',')+' min':`${Math.floor(minutes)} min ${String(Math.round(seconds%60*1000)/1000).replace('.',',')} s`;
+  };
+  return (valid?'':'<option value="" selected disabled>Choisir une durée</option>')+values.map(seconds=>`<option value="${seconds}" ${seconds===value?'selected':''}>${label(seconds)}</option>`).join('');
+}
+function pointsDurationControl(co,i){
+  return `<label class="small points-duration-field"><span>Durée (minutes)</span><select class="inp compact" data-f="courseDur" data-i="${i}" aria-label="Durée course ${i+1} en minutes">${pointsDurationOptions(co.dur)}</select></label>`;
+}
+function pointsPreparationView(render,mode){
+  pointsPrepare(S.seanceCfg);let html=render(mode);if(S.seanceCfg.device!=='points')return html;
+  if(mode==='essential')(S.seanceCfg.courses||[]).forEach((co,i)=>{
+    if(!pointsCourse(co))return;
+    const row=`<div><b>Course ${i+1}</b><span>${esc(sessionCourseText(co))}</span></div>`;
+    html=html.replace(row,row.replace('</span></div>',`</span>${pointsDurationControl(co,i)}</div>`));
+  });
+  return html.replace(/<div class="panel prep-device-quick">[\s\S]*?<\/p><\/div>/,pointsDevicePanel(S.seanceCfg));
+}
 function pointsDevicePanel(cfg){
   const q=deviceParams('points',cfg),geom=pointsParams(null,cfg);
   const field=(label,key,value,unit,min,max,step)=>`<label class="device-param"><span>${label}</span><span class="device-param-input"><input class="inp compact" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${esc(String(value??''))}" data-f="deviceParam" data-device="points" data-key="${key}"> ${unit}</span></label>`;
-  return `<div class="panel device-config-box points-configuration"><div class="row"><h2 class="grow">🏟️ Course aux points</h2><label>Dispositif <select class="inp" data-f="cfgDevice"><option value="plots">Course aux plots</option><option value="points" selected>Course aux points</option><option value="points8">Course en huit</option></select></label></div><p>${pointsRules()}</p><div class="device-param-grid">${field('Longueur','lengthM',q.lengthM,'m',1,500,.1)}${field('Largeur','widthM',q.widthM,'m',1,500,.1)}${field('Points par largeur','widthPts',q.widthPts,'pt',0,100,.1)}${field('Points par longueur','lengthPts',q.lengthPts,'pt',0,100,.1)}${field('Points par diagonale','diagPts',q.diagPts,'pt',0,100,.1)}</div><p>Diagonale calculée : <b>${pointsFmt(geom?.diagonalM)} m</b>. Un seul relevé, à la fin de chaque course. La durée se règle pour chaque course ci-dessous.</p><p class="hint">${pointsCaveat()}</p></div>`;
+  return `<div class="panel device-config-box points-configuration"><div class="row"><h2 class="grow">🏟️ Course aux points</h2><label>Dispositif <select class="inp" data-f="cfgDevice"><option value="plots">Course aux plots</option><option value="points" selected>Course aux points</option><option value="points8">Course en huit</option></select></label></div><p>${pointsRules()}</p><div class="device-param-grid">${field('Longueur','lengthM',q.lengthM,'m',1,500,.1)}${field('Largeur','widthM',q.widthM,'m',1,500,.1)}${field('Points par largeur','widthPts',q.widthPts,'pt',0,100,.1)}${field('Points par longueur','lengthPts',q.lengthPts,'pt',0,100,.1)}${field('Points par diagonale','diagPts',q.diagPts,'pt',0,100,.1)}</div><p>Diagonale calculée : <b>${pointsFmt(geom?.diagonalM)} m</b>. Un seul relevé, à la fin de chaque course. La durée se règle en minutes pour chaque course.</p><p class="hint">${pointsCaveat()}</p></div>`;
 }
 function pointsMaximumHtml(max){
   return max?`<b>Maximum théorique : ${pointsFmt(max.points)} points</b><details class="points-theory"><summary>Comprendre le maximum</summary><p>${pointsCaveat()}</p><p>Une combinaison optimale possible : ${max.counts.width} largeur(s), ${max.counts.length} longueur(s), ${max.counts.diagonal} diagonale(s) · ${pointsFmt(max.seconds)} s. Les choix réels restent libres.</p></details>`:'<b>Maximum théorique indisponible : vérifier VMA, durée et terrain.</b>';
@@ -28,7 +50,7 @@ function pointsObservation(c,cfg,blank=false){
     const q=pointsParams(co,cfg);if(!q)continue;
     for(const pair of pairs){
       const runner=(p,label)=>`<div class="points-runner"><h3>${p?observationCharPill(charOf(p),runnerLabel(p)):observationCharPill(roleChar(label==='Mario'?'mario':'luigi'),label)} ${p?esc(p.name):'Coureur '+label+' : __________________'}</h3><p>${p?'Maximum théorique : '+pointsFmt(pointsTarget(p,co,cfg)?.points)+' points':'Maximum théorique : ______ points'}</p><table class="obs-pair-table points-observation-table"><thead><tr><th>Trajet</th><th>Allure</th><th class="points-tally-column">Bâtons</th><th>Nombre</th><th>Pts/trajet</th><th>Points obtenus</th></tr></thead><tbody>${POINTS_ROUTES.map(r=>`<tr><th>${r.label}</th><td>${r.pace}</td><td class="points-tallies"></td><td></td><td>${pointsFmt(q[r.award])}</td><td></td></tr>`).join('')}</tbody></table><p class="points-paper-total"><b>Total final : __________________ points</b></p></div>`;
-      pages.push(`<section class="obs-pair-sheet points-sheet">${sheetHeader('Course aux points · course '+(ci+1),WORK_HEADER_IMAGE)}<p><b>Classe : ${blank?'________________':esc(c.name)} · durée ${pointsFmt(co.dur)} secondes</b><br>Terrain : ${pointsTerrainText(q)} · date : ____ / ____ / ____</p><p>${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>${runner(pair.a,'Mario')}${runner(pair.b,'Luigi')}<p class="points-sheet-note">${pointsCaveat()} Aucun bonus/malus pour marche ou régularité entre relevés ; aucun ajustement automatique de VMA par ce score.</p></section>`);
+      pages.push(`<section class="obs-pair-sheet points-sheet">${sheetHeader('Course aux points · course '+(ci+1),WORK_HEADER_IMAGE)}<p><b>Classe : ${blank?'________________':esc(c.name)} · durée ${pointsFmt(co.dur)} secondes</b><br>Terrain : ${pointsTerrainText(q)} · date : ____ / ____ / ____</p><p>${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>${runner(pair.a,'Mario')}${runner(pair.b,'Luigi')}${ci===cfg.courses.length-1&&Number(S.preparation?.gpMinutes??15)>0?grandPrixObservationSummary(c):''}</section>`);
     }
   }return pages.join('');
 }

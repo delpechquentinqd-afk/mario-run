@@ -4,6 +4,12 @@
 après validation utilisateur et fusion de la PR n°6. La V131.61 reste conservée
 dans l'historique Git.
 
+**En développement : V131.63 alpha 1**, branche `feat/v13163-durations-fiches` :
+menu de durée en minutes et fiche d'observation avec Grand Prix pour la course
+aux points. La version officielle reste inchangée tant que cette proposition
+n'est pas validée puis explicitement autorisée à la publication.
+[Compte rendu et protocole de test](docs/V13163-durees-points-fiche.md).
+
 La course aux plots reste inchangée ; la course en huit et la simplification du
 bilan sont réservées à une prochaine étape. Les données existantes sont conservées.
 
@@ -43,7 +49,7 @@ sont maintenant en utilisation et doivent être conservées.
 Après un lot stable commité :
 
 ```sh
-python scripts/archive-project.py V13162
+python scripts/archive-project.py V13163-alpha1
 ```
 
 Le ZIP contient sources, ressources, tests, documentation, sources reconstituées,

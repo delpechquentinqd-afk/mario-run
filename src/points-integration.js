@@ -44,16 +44,13 @@
   wrap('terrainRowHtml',old=>(p,d,co,ci,...args)=>pointsCourse(co)?pointsRow(p,d,co,ci):old(p,d,co,ci,...args));
   wrap('courseCoinDetailsHtml',old=>(detail,key,label,...args)=>detail?.points?.version===1?pointsDetails(detail,key,typeof label==='string'?label:label?.label||'Course'):old(detail,key,label,...args));
   wrap('deviceConfigPanel',old=>cfg=>{pointsPrepare(cfg);return cfg.device==='points'?pointsDevicePanel(cfg):old(cfg);});
-  wrap('v157PreparationView',old=>mode=>{
-    pointsPrepare(S.seanceCfg);const html=old(mode);if(S.seanceCfg.device!=='points')return html;
-    return html.replace(/<div class="panel prep-device-quick">[\s\S]*?<\/p><\/div>/,pointsDevicePanel(S.seanceCfg));
-  });
+  wrap('v157PreparationView',old=>mode=>pointsPreparationView(old,mode));
   wrap('seanceConfigPanel',old=>(c,cfg)=>{
     pointsPrepare(cfg);let html=old(c,cfg);if(cfg.device!=='points')return html;
     html=html.replace(/<div class="tip"><span>🎯<\/span><div><b>Références :<\/b>[\s\S]*?<\/div><\/div>/,`<p class="hint">${pointsCaveat()}</p>`);
     html=html.replace(/<label class="small">Temps de relevé <select[\s\S]*?<\/select><\/label>/g,'<span class="chip">Un relevé final</span>');
     html=html.replace(/<label class="small">Intensité <select[\s\S]*?<\/select><\/label>/g,'');
-    html=html.replace(/<select class="inp compact" data-f="courseDur" data-i="(\d+)">[\s\S]*?<\/select>/g,(_s,i)=>`<input class="inp compact" type="number" inputmode="numeric" min="1" max="3600" step="1" value="${pointsNumber(cfg.courses[i].dur)??''}" data-f="courseDur" data-i="${i}" aria-label="Durée course ${Number(i)+1} en secondes"> s`);
+    html=html.replace(/<label class="small">Durée <select class="inp compact" data-f="courseDur" data-i="(\d+)">[\s\S]*?<\/select><\/label>/g,(_s,i)=>pointsDurationControl(cfg.courses[i],Number(i)));
     return html.replaceAll('objectif par relevé','maximum théorique sur la durée totale');
   });
   wrap('plotObjectivePreview',old=>(c,cfg,...args)=>{pointsPrepare(cfg);return (cfg.courses||[]).length&&cfg.courses.every(pointsCourse)?pointsObjectives(c,cfg,...args):old(c,cfg,...args);});
