@@ -1,14 +1,13 @@
 # Mario Run EPS
 
-**Référence officielle sur `main` : V131.61**, commit
-`68e5809d7e22249eabe50ceb4691c92c253a9b88` (fusion de la PR n°5).
+**Version officielle : V131.62 — course aux points**, publiée depuis `main`
+après validation utilisateur et fusion de la PR n°6. La V131.61 reste conservée
+dans l'historique Git.
 
-**Candidate finale : V131.62 RC1 — course aux points**, branche
-`feat/course-points-rectangle`. Aucune fusion ni publication GitHub Pages sans
-accord explicite. La course aux plots reste inchangée ; la course en huit et la
-simplification du bilan sont hors périmètre.
+La course aux plots reste inchangée ; la course en huit et la simplification du
+bilan sont réservées à une prochaine étape. Les données existantes sont conservées.
 
-[Préparation RC1](RELEASE_V131.62.md) ·
+[Version V131.62](RELEASE_V131.62.md) ·
 [Diagnostic, règles, compatibilité et protocole Safari iPad](docs/course-points-rectangle.md) ·
 [Historique V131.61 RC1](docs/V13161-RC1.md)
 
@@ -44,7 +43,7 @@ sont maintenant en utilisation et doivent être conservées.
 Après un lot stable commité :
 
 ```sh
-python scripts/archive-project.py V13162-RC1
+python scripts/archive-project.py V13162
 ```
 
 Le ZIP contient sources, ressources, tests, documentation, sources reconstituées,

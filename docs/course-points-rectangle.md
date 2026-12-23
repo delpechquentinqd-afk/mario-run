@@ -151,3 +151,10 @@ sans nouvelle modification de son comportement. Le retour iPad est celui de
 l'utilisateur ; les limites du navigateur Cloud ci-dessus restent celles de
 l'environnement Codex. Voir [la préparation RC1](../RELEASE_V131.62.md) pour le gel
 fonctionnel, l'archive et le contrôle court de mise à jour.
+
+## Publication autorisée
+
+L'utilisateur a ensuite demandé explicitement « Fait la publication ».
+La version officielle V131.62 reprend le comportement validé, sans nouvelle
+fonctionnalité. La préparation, les contrôles et les modalités de mise à jour
+sont décrits dans [la note de version](../RELEASE_V131.62.md).
