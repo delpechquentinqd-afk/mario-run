@@ -30,11 +30,11 @@ for(const preferred of ['IndexedDB','localStorage'])test(`direct V131.60 ${prefe
  const next=boot(records,app.a.memory);await next.run();assert.deepEqual(plain(next.a.getState()),result);assert.equal(records.get('current').state,JSON.stringify(result));assert.equal(records.get('recovery').state,JSON.stringify(result));
 });
 test('RC1 freezes the complete alpha 2 document except the two explicit release labels',()=>{
- const before=unpack(f=>git(alpha2,f));const restored=html.replaceAll('V131.61 RC1','V131.61');assert.equal(restored,before);
- assert.equal(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version,'131.61.0-rc.1');
+ const before=unpack(f=>git(alpha2,f));const restored=unpack(f=>git('68e5809d7e22249eabe50ceb4691c92c253a9b88',f)).replaceAll('V131.61 RC1','V131.61');assert.equal(restored,before);
+ assert.equal(JSON.parse(git('68e5809d7e22249eabe50ceb4691c92c253a9b88','package.json')).version,'131.61.0-rc.1');
 });
 test('RC1 retains the official V131.60 update protocol and storage identifiers',()=>{
- const protocol=s=>s.replace(/^\/\*[^]*?\*\//,'').replace(/version:'V131\.(?:60|61)(?: RC1)?'/,"version:'release'");
+ const protocol=s=>s.replace(/^\/\*[^]*?\*\//,'').replace(/version:'(?:V131.60|V131.61 RC1|V131.62 alpha 1)'/,"version:'release'");
  assert.equal(protocol(fs.readFileSync(path.join(root,'src/pwa-updates.js'),'utf8')),protocol(git(stable,'src/pwa-updates.js').toString()));
  const before=unpack(f=>git(stable,f));for(const name of ['APP_VERSION','DATA_SCHEMA_VERSION','KEY','IDB_PRIMARY_NAME','IDB_PRIMARY_STORE','IDB_MIRROR_DB']){
  const declaration=s=>s.match(new RegExp('^const '+name+'[^\\n]*','m'))?.[0];assert.ok(declaration(before));assert.equal(declaration(html),declaration(before),name);

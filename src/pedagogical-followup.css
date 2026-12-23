@@ -63,3 +63,18 @@
 .grade-sheet .grade-name{overflow-wrap:anywhere;word-break:normal}
 .work-group-list li{grid-template-columns:30px minmax(0,1fr) auto}
 .work-group-list li>span:nth-child(2)>b{min-width:0;overflow-wrap:anywhere;word-break:normal}
+
+/* Scoped to the new rectangle protocol; character artwork and the timer are untouched. */
+.points-configuration input,.points-configuration select{min-height:44px;font-size:16px}
+.points-entry-row{display:block!important}.points-entry-row .terrain-student-name{margin-bottom:10px}
+.points-counter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.points-counter-grid label{min-width:0;font-size:14px;font-weight:750}.points-counter-grid input{width:100%;min-height:48px;font-size:20px;text-align:center;margin-top:5px}
+.points-score{font-size:17px;margin:12px 0}.points-maximum{font-size:14px;line-height:1.5}.points-theory>summary{min-height:44px;cursor:pointer;padding:9px 0}.points-theory p{font-size:14px;font-weight:400}
+.points-saved-table{width:100%;border-collapse:collapse;font-size:14px}.points-saved-table td,.points-saved-table th{border-bottom:1px solid #d5deeb;padding:7px;text-align:left;overflow-wrap:anywhere}
+.points-session [data-a="courseAllTargets"]{display:none!important}
+.points-sheet{font-size:12px!important;color:#111;background:#fff}.points-sheet p{font-size:12px!important;line-height:1.35!important}.points-sheet h3{display:flex;align-items:center;gap:8px;font-size:14px;overflow-wrap:anywhere}
+.points-sheet .points-observation-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px!important}.points-sheet th,.points-sheet td{border:1px solid #111;padding:5px!important;overflow-wrap:anywhere;font-size:12px!important}
+.points-sheet .points-tally-column{width:30%}.points-sheet .points-tallies{height:12mm!important}.points-paper-total{text-align:right;margin:8px 0 16px}.points-sheet .points-sheet-note{font-size:10px!important}.points-sheet .points-runner{break-inside:avoid}
+@media(max-width:600px){.points-counter-grid{gap:7px}.points-counter-grid label{font-size:13px}.points-saved-table{font-size:13px}}
+
+.points-counter-grid input[aria-invalid="true"]{border:2px solid #a91616;background:#fff2f2}

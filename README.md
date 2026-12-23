@@ -1,15 +1,15 @@
 # Mario Run EPS
 
-**Version officielle stable : V131.60**, publiée sur `main` au commit
-`4d6c69bda83a814a03be7cf1a1ee46a554a4c436`. L'utilisateur a confirmé la mise à jour
-Safari iPad et la conservation de ses classes.
+**Référence officielle sur `main` : V131.61**, commit
+`68e5809d7e22249eabe50ceb4691c92c253a9b88` (fusion de la PR n°5).
 
-**Candidate : V131.61 RC1**, branche `feat/v13161-regroupement`, créée depuis
-ce dernier état de `main`. Aucun changement direct de main, fusion, Release ou
-déploiement GitHub Pages sans accord explicite.
+**Essai en développement : V131.62 alpha 1 — course aux points**, branche
+`feat/course-points-rectangle`. Aucune fusion ni publication GitHub Pages sans
+accord explicite. La course aux plots reste inchangée ; la course en huit et la
+simplification du bilan sont hors périmètre.
 
-[Référence V131.60](RELEASE_V131.60.md) · [Lot V131.61](RELEASE_V131.61.md) ·
-[Audit final RC1](docs/V13161-RC1.md) · [Audit initial](docs/V13161-audit.md) · [Lot alpha 2 et contrôles iPad](docs/V13161-alpha2.md)
+[Diagnostic, règles, compatibilité et protocole Safari iPad](docs/course-points-rectangle.md) ·
+[Historique V131.61 RC1](docs/V13161-RC1.md)
 
 ## Construire et vérifier
 
@@ -43,7 +43,7 @@ sont maintenant en utilisation et doivent être conservées.
 Après un lot stable commité :
 
 ```sh
-python scripts/archive-project.py V13161-RC1
+python scripts/archive-project.py V13162-points-alpha1
 ```
 
 Le ZIP contient sources, ressources, tests, documentation, sources reconstituées,

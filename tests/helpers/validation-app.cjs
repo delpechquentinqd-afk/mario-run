@@ -111,7 +111,7 @@ function application() {
     'v161CancelSession, tickSeanceTimer, readingPrompt:()=>v160ReadingPrompt, readingNotice:()=>v160ReadingNotice, v160PromptData, v160ConfirmMissingReading, v160CompleteMissingReading, v160ReviewLastCourse, v157ReadingValidationControls, seanceSegmentInfo, seanceGroups, setCurrentParticipation, v160RecordedParticipants, v157ReadingSegmentForPlayer, setState(value) { S = value; }, getState() { return S; }, schema: DATA_SCHEMA_VERSION };',
   ].join('\n'), context, { filename: 'actual-validation-and-backups.js' });
   return {
-    ...context.api, ui: context.ui, asks, rawCallbacks, counts, buttons, toasts,
+    ...context.api, context, ui: context.ui, asks, rawCallbacks, counts, buttons, toasts,
     cancel,
     async confirm() {
       const p=context.api.readingPrompt();if(p)return context.v160ConfirmMissingReading(context.v160PromptData(p));

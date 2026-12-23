@@ -2,7 +2,7 @@
    Les calculs de notes et de pièces restent ceux de calc(). */
 function v160RecordedParticipants(c,d){
   return c.players.filter(p=>{
-    const e=entry(d,p.id),r=calc(d,p),hasData=d.mode==='quick'?((e.q||0)!==0||!!e.qo):(e.cp||[]).some(row=>(row||[]).some(v=>v!=null));
+    const e=entry(d,p.id),r=calc(d,p),hasData=d.mode==='quick'?((e.q||0)!==0||!!e.qo):((e.cp||[]).some(row=>(row||[]).some(v=>v!=null))||(d.courses||[]).some((co,i)=>co.device==='points'&&co.pointsVersion===1&&Object.values(e.pointsCounts?.[i]||{}).some(v=>v!=null)));
     return !e.ab&&(hasData||!!r.carr||!!r.warmDelta);
   }).length;
 }
@@ -21,7 +21,7 @@ function commitCoursesAndContinueGP(){
     if(!v157CanCommit(c,d))return;
     const deltas={},ups=[];
     c.players.forEach(p=>{
-      const r=calc(d,p), e=entry(d,p.id); const hasData=d.mode==='quick'?((e.q||0)!==0||!!e.qo):(e.cp||[]).some(row=>(row||[]).some(v=>v!=null)); if(e.ab||(!hasData&&!r.carr&&!r.warmDelta))return;
+      const r=calc(d,p), e=entry(d,p.id); const hasData=d.mode==='quick'?((e.q||0)!==0||!!e.qo):((e.cp||[]).some(row=>(row||[]).some(v=>v!=null))||(d.courses||[]).some((co,i)=>co.device==='points'&&co.pointsVersion===1&&Object.values(e.pointsCounts?.[i]||{}).some(v=>v!=null))); if(e.ab||(!hasData&&!r.carr&&!r.warmDelta))return;
       const adj=sessionSpeedAdjustment(p,d,r);
       const l0=level(p),s0=stage(p); p.xp+=r.coins;p.carr+=r.carr; if(adj)p.speed=adj.next;
       const rs=releveSummary(r); deltas[p.id]={xp:r.coins,carr:r.carr,objs:r.objs||0,totalObjs:r.per?.filter(x=>x.t!=null).length||0,attained:r.per?.filter(x=>x.ok&&!x.exceeded).length||0,exceeded:r.per?.filter(x=>x.exceeded).length||0,unmet:r.per?.filter(x=>x.t!=null&&!x.ok).length||0,regular:r.per?.filter(x=>x.regular).length||0,walks:r.per?.filter(x=>x.walked).length||0,...rs,warm:r.warmDelta||0,warmQuality:e.warm||'done',speedAdjustment:adj||null,coinDetails:JSON.stringify(sessionCoinSnapshot(r,d))};
@@ -51,7 +51,7 @@ function commitCurrentSession(finalizeAfter=false){
     if(!v157CanCommit(c,d))return;
     const deltas={}, ups=[];
     c.players.forEach(p=>{
-      const r=calc(d,p), e=entry(d,p.id); const hasData=d.mode==='quick'?((e.q||0)!==0||!!e.qo):(e.cp||[]).some(row=>(row||[]).some(v=>v!=null)); if(e.ab||(!hasData&&!r.carr&&!r.warmDelta))return;
+      const r=calc(d,p), e=entry(d,p.id); const hasData=d.mode==='quick'?((e.q||0)!==0||!!e.qo):((e.cp||[]).some(row=>(row||[]).some(v=>v!=null))||(d.courses||[]).some((co,i)=>co.device==='points'&&co.pointsVersion===1&&Object.values(e.pointsCounts?.[i]||{}).some(v=>v!=null))); if(e.ab||(!hasData&&!r.carr&&!r.warmDelta))return;
       const adj=sessionSpeedAdjustment(p,d,r);
       const l0=level(p),s0=stage(p); p.xp+=r.coins;p.carr+=r.carr; if(adj)p.speed=adj.next;
       const rs=releveSummary(r); deltas[p.id]={xp:r.coins,carr:r.carr,objs:r.objs||0,totalObjs:r.per?.filter(x=>x.t!=null).length||0,attained:r.per?.filter(x=>x.ok&&!x.exceeded).length||0,exceeded:r.per?.filter(x=>x.exceeded).length||0,unmet:r.per?.filter(x=>x.t!=null&&!x.ok).length||0,regular:r.per?.filter(x=>x.regular).length||0,walks:r.per?.filter(x=>x.walked).length||0,...rs,warm:r.warmDelta||0,warmQuality:e.warm||'done',speedAdjustment:adj||null,coinDetails:JSON.stringify(sessionCoinSnapshot(r,d))};
