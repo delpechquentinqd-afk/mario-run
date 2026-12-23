@@ -133,6 +133,9 @@ function reconstruct() {
   html=html.replaceAll('PWA V131.60','PWA V131.61').replaceAll("pwa:'V131.60'","pwa:'V131.61'").replaceAll('Mario_Run_Diagnostic_V131_60.json','Mario_Run_Diagnostic_V131_61.json');
   // RC1 : seuls les libellés de version changent depuis alpha 2.
   html=html.replaceAll('PWA V131.61','PWA V131.61 RC1').replaceAll("pwa:'V131.61'","pwa:'V131.61 RC1'");
+  const pointsLayer=['points-course.js','points-ui.js','points-integration.js'].map(source).join('\n');
+  html=replaceExactly(html,'/* La saisie reste silencieuse, y compris l’amorçage audio des gestes tactiles.',pointsLayer+'\n/* La saisie reste silencieuse, y compris l’amorçage audio des gestes tactiles.');
+  html=html.replaceAll('PWA V131.61 RC1','PWA V131.62').replaceAll("pwa:'V131.61 RC1'","pwa:'V131.62'");
   return {archived,parts,original,html,prefixByteDelta};
 }
 function buildArtifacts(){
@@ -145,7 +148,7 @@ function buildArtifacts(){
   const start=loader.indexOf('<script>'),end=loader.indexOf('</script>',start);
   if(start<0||end<=start)throw new Error('Chargeur de référence introuvable.');
   loader=replaceExactly(loader,loader.slice(start+8,end),'\n'+source('boot-loader.js'));
-  loader=replaceExactly(loader,'<meta charset="utf-8">','<meta charset="utf-8"><meta name="mario-run-shell" content="13161">');
+  loader=replaceExactly(loader,'<meta charset="utf-8">','<meta charset="utf-8"><meta name="mario-run-shell" content="13162">');
   artifacts.set('index.html',Buffer.from(loader));
   artifacts.set('sw.js',Buffer.from(source('service-worker.js')));
   return {...reconstructed,artifacts};
@@ -156,7 +159,7 @@ function main(args=process.argv.slice(2)){
   if(args.includes('--extract')){
     const dir=path.join(ROOT,'work');fs.mkdirSync(dir,{recursive:true});
     fs.writeFileSync(path.join(dir,'app-v13157.html'),original);
-    fs.writeFileSync(path.join(dir,'app-v13161.html'),html);
+    fs.writeFileSync(path.join(dir,'app-v13162.html'),html);
   }
   for(const [name,content] of artifacts){
     const destination=path.join(ROOT,name), current=fs.existsSync(destination)?fs.readFileSync(destination):null;
@@ -165,7 +168,7 @@ function main(args=process.argv.slice(2)){
     if(check)throw new Error(`${name} n’est pas à jour : exécuter npm run build.`);
     fs.writeFileSync(destination,content);
   }
-  process.stdout.write(check?'Artefacts V131.61 vérifiés.\n':'Artefacts V131.61 reconstruits.\n');
+  process.stdout.write(check?'Artefacts V131.62 vérifiés.\n':'Artefacts V131.62 reconstruits.\n');
 }
 module.exports={BASE_COMMIT,PART_NAMES,baselineFile,replaceExactly,reconstruct,buildArtifacts,main};
 if(require.main===module){try{main();}catch(error){process.stderr.write(`${error.message}\n`);process.exitCode=1;}}

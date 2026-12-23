@@ -1,15 +1,15 @@
 # Mario Run EPS
 
-**Version officielle stable : V131.60**, publiée sur `main` au commit
-`4d6c69bda83a814a03be7cf1a1ee46a554a4c436`. L'utilisateur a confirmé la mise à jour
-Safari iPad et la conservation de ses classes.
+**Version officielle : V131.62 — course aux points**, publiée depuis `main`
+après validation utilisateur et fusion de la PR n°6. La V131.61 reste conservée
+dans l'historique Git.
 
-**Candidate : V131.61 RC1**, branche `feat/v13161-regroupement`, créée depuis
-ce dernier état de `main`. Aucun changement direct de main, fusion, Release ou
-déploiement GitHub Pages sans accord explicite.
+La course aux plots reste inchangée ; la course en huit et la simplification du
+bilan sont réservées à une prochaine étape. Les données existantes sont conservées.
 
-[Référence V131.60](RELEASE_V131.60.md) · [Lot V131.61](RELEASE_V131.61.md) ·
-[Audit final RC1](docs/V13161-RC1.md) · [Audit initial](docs/V13161-audit.md) · [Lot alpha 2 et contrôles iPad](docs/V13161-alpha2.md)
+[Version V131.62](RELEASE_V131.62.md) ·
+[Diagnostic, règles, compatibilité et protocole Safari iPad](docs/course-points-rectangle.md) ·
+[Historique V131.61 RC1](docs/V13161-RC1.md)
 
 ## Construire et vérifier
 
@@ -43,7 +43,7 @@ sont maintenant en utilisation et doivent être conservées.
 Après un lot stable commité :
 
 ```sh
-python scripts/archive-project.py V13161-RC1
+python scripts/archive-project.py V13162
 ```
 
 Le ZIP contient sources, ressources, tests, documentation, sources reconstituées,

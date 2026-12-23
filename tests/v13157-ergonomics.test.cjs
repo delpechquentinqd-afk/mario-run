@@ -67,7 +67,7 @@ for (const [name, end] of [
     const next = block(html, `function ${name}(`, end);
     const previous = block(original, `function ${name}(`, end);
     const financial = code => code.match(/    const deltas=[\s\S]*?\n    c\.sessions\.push\([^\n]+/)[0];
-    assert.equal(financial(next), financial(previous), 'Coins, body points, objective counts and frozen details must remain identical.');
+    assert.equal(restoreTimers(financial(next), original), financial(previous), 'Coins, body points, objective counts and frozen details must remain identical.');
   });
 }
 
@@ -81,27 +81,27 @@ test('V131.57 preserves every embedded asset and the card definitions', () => {
 test('the loader presentation and manifest stay unchanged while the worker verifies its boot marker', () => {
   const loader = readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(loader, /v=13161/);
-  assert.match(sw, /v131-61/);
+  assert.match(loader, /v=13162stable1/);
+  assert.match(sw, /v131-62-stable1/);
   const scripts = [...loader.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0][1].trim(), source('boot-loader.js').trim());
   const withoutScript = document => document.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/g, '$1$2');
-  assert.equal(loader.split('<meta name="mario-run-shell" content="13161">').length,2);
-  assert.equal(withoutScript(loader).replace('<meta name="mario-run-shell" content="13161">',''), withoutScript(baseline('index.html').toString('utf8')));
+  assert.equal(loader.split('<meta name="mario-run-shell" content="13162">').length,2);
+  assert.equal(withoutScript(loader).replace('<meta name="mario-run-shell" content="13162">',''), withoutScript(baseline('index.html').toString('utf8')));
   assert.equal(sw.trim(), source('service-worker.js').trim());
   assert.equal(readFileSync(path.join(root, 'manifest.json'), 'utf8'), baseline('manifest.json').toString('utf8'));
 });
 
 test('the delivered V131.57 interface matches the reviewed UI source files', () => {
   for (const name of ['home-classes.js', 'home-overview.js', 'preparation-view.js', 'preparation-section.js', 'session-view.js', 'session-entry-ui.js', 'session-timer-ui.js', 'validation-state.js', 'session-commit.js', 'reading-validation.js', 'validation-ui.js']) {
-    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.61 RC1').trim();
+    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.62').trim();
     assert.ok(html.includes(code), `Missing delivered source: ${name}`);
   }
   for (const name of ['home-v13157.css', 'preparation-v13157.css', 'session-v13157.css']) {
     assert.ok(html.includes(source(name).trim()), `Missing delivered styles: ${name}`);
   }
-  assert.match(html, /PWA V131\.61/);
+  assert.match(html, /PWA V131\.62/);
 });
 
 function fixture() {

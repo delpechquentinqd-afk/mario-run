@@ -1,7 +1,7 @@
 /* V131.61 — une mise à jour reste proposée jusqu'à une actualisation autorisée. */
 window.MARIO_RUN_PWA_INFO = {
   standalone:!!(navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches),
-  version:'V131.61 RC1', online:navigator.onLine, updateReady:false
+  version:'V131.62', online:navigator.onLine, updateReady:false
 };
 const v158PwaUpdateState = {
   registration:null, applying:false, reloadRequested:false,
