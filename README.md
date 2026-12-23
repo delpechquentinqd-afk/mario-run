@@ -3,11 +3,12 @@
 **Référence officielle sur `main` : V131.61**, commit
 `68e5809d7e22249eabe50ceb4691c92c253a9b88` (fusion de la PR n°5).
 
-**Essai en développement : V131.62 alpha 1 — course aux points**, branche
+**Candidate finale : V131.62 RC1 — course aux points**, branche
 `feat/course-points-rectangle`. Aucune fusion ni publication GitHub Pages sans
 accord explicite. La course aux plots reste inchangée ; la course en huit et la
 simplification du bilan sont hors périmètre.
 
+[Préparation RC1](RELEASE_V131.62.md) ·
 [Diagnostic, règles, compatibilité et protocole Safari iPad](docs/course-points-rectangle.md) ·
 [Historique V131.61 RC1](docs/V13161-RC1.md)
 
@@ -43,7 +44,7 @@ sont maintenant en utilisation et doivent être conservées.
 Après un lot stable commité :
 
 ```sh
-python scripts/archive-project.py V13162-points-alpha1
+python scripts/archive-project.py V13162-RC1
 ```
 
 Le ZIP contient sources, ressources, tests, documentation, sources reconstituées,

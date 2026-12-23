@@ -142,3 +142,12 @@ Le dossier produit contient une page d'accueil, la sauvegarde fictive et `app/`.
 Un hébergement HTTPS statique doit servir les `.gz` comme `application/gzip` sans
 les décompresser en transit. La connexion privée doit être effectuée normalement ;
 le Service Worker refuse les pages d'authentification et les réponses redirigées.
+
+## Suite après validation utilisateur
+
+L'utilisateur a confirmé « Tout est bon tu peux poursuivre » après l'essai privé.
+La course aux points est donc retenue pour la candidate finale V131.62 RC1,
+sans nouvelle modification de son comportement. Le retour iPad est celui de
+l'utilisateur ; les limites du navigateur Cloud ci-dessus restent celles de
+l'environnement Codex. Voir [la préparation RC1](../RELEASE_V131.62.md) pour le gel
+fonctionnel, l'archive et le contrôle court de mise à jour.

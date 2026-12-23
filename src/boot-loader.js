@@ -2,9 +2,9 @@
 (async()=>{
   const msg=document.getElementById('msg');
   window.MARIO_RUN_BOOT_HAD_CONTROLLER=!!navigator.serviceWorker?.controller;
-  const names=[1,2,3].map(i=>`./app-part-${i}.gz?v=13162points1`);
+  const names=[1,2,3].map(i=>`./app-part-${i}.gz?v=13162rc1`);
   const deadline=Date.now()+120000;
-  const cacheName='mario-run:'+encodeURIComponent(new URL('./',location.href).pathname)+':v131-62-points1';
+  const cacheName='mario-run:'+encodeURIComponent(new URL('./',location.href).pathname)+':v131-62-rc1';
   const validPart=async(response,name)=>{
     const expected=new URL(name,location.href).href;
     if(!response||response.status!==200||response.redirected||!['basic','default'].includes(response.type)||(response.url&&response.url!==expected))return false;
