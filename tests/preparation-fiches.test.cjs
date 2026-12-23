@@ -8,20 +8,21 @@ function preparation(){
  vm.runInContext(html.match(/^const RELEVE_TIME_OPTIONS[^\n]+/m)[0]+'\n'+html.match(/^const FIELD_WIDTH_OPTIONS[^\n]+/m)[0]+'\n'+html.match(/^const FIELD_LENGTH_OPTIONS[^\n]+/m)[0]+'\n'+['intensityForDuration','sessionCourseText'].map(functionCode).join('\n')+'\n'+source('preparation-section.js')+'\n'+source('preparation-view.js'),ctx);
  const original=ctx.v157PreparationView;ctx.v157PreparationView=mode=>ctx.pointsPreparationView(original,mode);h.state.preparation.gpMinutes=0;return {...h,ctx};
 }
-test('point duration menu uses minutes, preserves legacy seconds and offers whole minutes through 60',()=>{
- const {ctx}=preparation(),options=ctx.pointsDurationOptions(270);
- for(const [seconds,label] of [[18,'0,3 min'],[90,'1,5 min'],[180,'3 min'],[270,'4,5 min'],[3600,'60 min']])assert.match(options,new RegExp('value="'+seconds+'"[^>]*>'+label));
- assert.match(options,/value="270" selected/);assert.match(ctx.pointsDurationOptions(73),/value="73" selected>1 min 13 s/);
+test('point duration menu offers exactly 1:30, 3, 6, 9 and 12 minutes and preserves other saved values read-only',()=>{
+ const {ctx}=preparation(),options=ctx.pointsDurationOptions(180);
+ assert.deepEqual([...options.matchAll(/<option value="(\d+)"[^>]*>/g)].map(x=>Number(x[1])),[90,180,360,540,720]);
+ for(const [seconds,label] of [[90,'1 min 30 s'],[180,'3 min'],[360,'6 min'],[540,'9 min'],[720,'12 min']])assert.match(options,new RegExp('value="'+seconds+'"[^>]*>'+label));
+ assert.match(options,/value="180" selected/);assert.match(ctx.pointsDurationOptions(73),/value="73" selected disabled>Durée enregistrée : 1 min 13 s/);
  for(const missing of [null,undefined,'',0,NaN])assert.match(ctx.pointsDurationOptions(missing),/selected disabled>Choisir une durée/);
 });
 for(const mode of ['essential','advanced','expert'])test(`real ${mode} preparation exposes one minute menu per point course without changing data`,()=>{
  const h=preparation(),{ctx,state,c}=h;state.seanceCfg.courses.push({...state.seanceCfg.courses[0],dur:450,releveSec:450});const before=JSON.stringify(state);
- const rendered=ctx.v157PreparationView(mode);assert.equal((rendered.match(/data-f="courseDur"/g)||[]).length,2);assert.equal((rendered.match(/aria-label="Durée course \d en minutes"/g)||[]).length,2);assert.match(rendered,/value="450" selected>7,5 min/);assert.equal(JSON.stringify(state),before);assert.equal(c.players.length,35);
+ const rendered=ctx.v157PreparationView(mode);assert.equal((rendered.match(/data-f="courseDur"/g)||[]).length,2);assert.equal((rendered.match(/aria-label="Durée course \d en minutes"/g)||[]).length,2);assert.match(rendered,/value="450" selected disabled>Durée enregistrée : 7 min 30 s/);assert.equal(JSON.stringify(state),before);assert.equal(c.players.length,35);
 });
-test('selecting 5 minutes recalculates the point maximum without global intensity, rounding the saved duration or changing an active draft',()=>{
+test('selecting 6 minutes recalculates the point maximum without global intensity, rounding the saved duration or changing an active draft',()=>{
  const h=preparation(),{ctx,state,c,d}=h,before=plain(d),old=ctx.target(c.players[0],state.seanceCfg.courses[0],state.seanceCfg),pct=state.seanceCfg.courses[0].pct;
- ctx.F.courseDur('300',{i:'0'});assert.equal(state.seanceCfg.courses[0].dur,300);assert.equal(state.seanceCfg.courses[0].pct,pct);assert.equal(state.seanceCfg.courses[0].releves,1);assert.equal(state.seanceCfg.courses[0].releveSec,300);assert.deepEqual(plain(d),before);assert.notEqual(ctx.target(c.players[0],state.seanceCfg.courses[0],state.seanceCfg),old);assert.equal(ctx.target(c.players[0],state.seanceCfg.courses[0],state.seanceCfg),ctx.pointsTarget(c.players[0],state.seanceCfg.courses[0],state.seanceCfg).points);assert.equal(ctx.pointsTarget(c.players[0],d.courses[0],d).points,64);
- for(const bad of ['0','-60','3601','1.5','']){ctx.F.courseDur(bad,{i:'0'});assert.equal(state.seanceCfg.courses[0].dur,300);}
+ ctx.F.courseDur('360',{i:'0'});assert.equal(state.seanceCfg.courses[0].dur,360);assert.equal(state.seanceCfg.courses[0].pct,pct);assert.equal(state.seanceCfg.courses[0].releves,1);assert.equal(state.seanceCfg.courses[0].releveSec,360);assert.deepEqual(plain(d),before);assert.notEqual(ctx.target(c.players[0],state.seanceCfg.courses[0],state.seanceCfg),old);assert.equal(ctx.target(c.players[0],state.seanceCfg.courses[0],state.seanceCfg),ctx.pointsTarget(c.players[0],state.seanceCfg.courses[0],state.seanceCfg).points);assert.equal(ctx.pointsTarget(c.players[0],d.courses[0],d).points,64);
+ for(const bad of ['0','-60','3601','1.5','']){ctx.F.courseDur(bad,{i:'0'});assert.equal(state.seanceCfg.courses[0].dur,360);}
 });
 test('plot, figure-eight and intermittent controls are preserved',()=>{
  const h=preparation(),{ctx,state,c}=h;
@@ -29,8 +30,8 @@ test('plot, figure-eight and intermittent controls are preserved',()=>{
  ctx.F.cfgDevice('plots');Object.assign(state.seanceCfg.courses[0],{mode:'intermittent',work:18,rest:18,reps:10});const rendered=ctx.seanceConfigPanel(c,state.seanceCfg);assert.match(rendered,/data-f="courseWork"/);assert.doesNotMatch(rendered,/data-f="courseDur"|points-duration-field/);
 });
 test('full backup retains selected duration and restoring does not round historical seconds to whole minutes',async()=>{
- const h=preparation(),{ctx,state,app}=h;ctx.F.courseDur('420',{i:'0'});const envelope=app.makeBackupEnvelope('full'),code=await app.encodeBackupEnvelope(envelope),decoded=await app.decodeBackupCode(code);app.validateBackupEnvelope(decoded.envelope);const restored=app.normalizeRestoredState(decoded.envelope.payload);assert.equal(restored.seanceCfg.courses[0].dur,420);
- state.seanceCfg.courses[0].dur=73;assert.match(ctx.seanceConfigPanel(h.c,state.seanceCfg),/value="73" selected>1 min 13 s/);assert.equal(state.seanceCfg.courses[0].dur,73);
+ const h=preparation(),{ctx,state,app}=h;ctx.F.courseDur('540',{i:'0'});const envelope=app.makeBackupEnvelope('full'),code=await app.encodeBackupEnvelope(envelope),decoded=await app.decodeBackupCode(code);app.validateBackupEnvelope(decoded.envelope);const restored=app.normalizeRestoredState(decoded.envelope.payload);assert.equal(restored.seanceCfg.courses[0].dur,540);
+ state.seanceCfg.courses[0].dur=73;assert.match(ctx.seanceConfigPanel(h.c,state.seanceCfg),/value="73" selected disabled>Durée enregistrée : 1 min 13 s/);assert.equal(state.seanceCfg.courses[0].dur,73);
 });
 function observation(options={}){
  const h=fixture(options),ctx=h.app.context;
@@ -44,10 +45,29 @@ test('points observation removes the paragraph under Luigi and reuses the prepar
  assert.ok(sheet.indexOf('gp-observation-summary')>sheet.lastIndexOf('points-paper-total'));assert.equal(JSON.stringify(state),before);assert.match(ctx.pointsMaximumHtml(ctx.pointsTarget(c.players[0],d.courses[0],d)),/sans temps de virage/);
 });
 test('a session prepared without Grand Prix prints no Grand Prix and adds none to saved data',()=>{
- const h=observation();h.state.preparation.gpMinutes=0;const before=JSON.stringify(h.state);assert.doesNotMatch(h.ctx.pointsObservation(h.c,h.d),/gp-observation-summary|points-sheet-note/);assert.equal(JSON.stringify(h.state),before);
+ const h=observation();h.state.preparation.gpMinutes=0;const before=JSON.stringify(h.state);assert.doesNotMatch(h.ctx.pointsObservation(h.c,h.d),/gp-observation-summary|points-sheet-note/);assert.match(h.ctx.pointsObservation(h.c,h.d),/Séance préparée sans Grand Prix/);assert.equal(JSON.stringify(h.state),before);
 });
-test('35 pupils and several point courses print the Grand Prix once per pair after the final course',()=>{
+test('35 pupils and several point courses show Grand Prix once per pair on the first observation page',()=>{
  const h=observation({pupils:35,courses:2}),sheet=h.ctx.pointsObservation(h.c,h.d),groups=h.ctx.seanceGroups(h.c,h.d),pairs=Math.max(groups.one.length,groups.two.length);
- assert.equal((sheet.match(/class="obs-pair-sheet points-sheet"/g)||[]).length,pairs*2);assert.equal((sheet.match(/class="gp-observation-summary"/g)||[]).length,pairs);assert.ok(sheet.indexOf('gp-observation-summary')>sheet.indexOf('Course aux points · course 2'));
+ assert.equal((sheet.match(/class="obs-pair-sheet points-sheet"/g)||[]).length,pairs*2);assert.equal((sheet.match(/class="gp-observation-summary"/g)||[]).length,pairs);assert.match(sheet.split('</section>')[0],/gp-observation-summary/);
  const blank=h.ctx.pointsObservation(h.c,h.d,true);assert.equal((blank.match(/class="gp-observation-summary"/g)||[]).length,1);assert.match(blank,/Classe : ________________/);assert.match(blank,/Relais préparé/);
+});
+
+function installSheetRoutes(ctx){
+ Object.assign(ctx,{VIEWS:{}});ctx.A.copySheetPages=()=>ctx.ui.sheet.html;
+ const start=html.indexOf('VIEWS.fiches = () => {'),end=html.indexOf('function seanceJourney(',start);
+ const a=html.indexOf('  sheetA4: d => {'),b=html.indexOf('\n  exportCurrentSheetPdf:',a);
+ assert.ok(start>=0&&end>start&&a>=0&&b>a);
+ vm.runInContext(functionCode('inlineSheetView')+'\n'+html.slice(start,end)+'\nObject.assign(A,{'+html.slice(a,b)+'});',ctx);
+}
+test('real observation view and A4 export show Grand Prix on the first sheet of a multi-course session',()=>{
+ const h=observation({courses:3}),{ctx,state}=h;installSheetRoutes(ctx);ctx.ui.sheetsSub='observation';const before=JSON.stringify(state),view=ctx.VIEWS.fiches();
+ const first=/<section class="obs-pair-sheet points-sheet">[\s\S]*?<\/section>/.exec(view)?.[0];assert.ok(first);assert.match(first,/gp-observation-summary/);assert.match(first,/Relais préparé/);
+ ctx.A.sheetA4({kind:'observation'});const exported=ctx.ui.sheet.html;assert.equal((exported.match(/class="gp-observation-summary"/g)||[]).length,1);assert.match(exported.split('</section>')[0],/gp-observation-summary/);assert.equal(JSON.stringify(state),before);
+});
+test('choosing a prepared point session without a draft retains Grand Prix in the real observation route',()=>{
+ const h=observation({courses:2}),{ctx,c,state}=h;c.draft=null;state.seanceCfg.device='points';state.seanceCfg.courses.forEach(co=>{co.dur=90;co.releveSec=90;});installSheetRoutes(ctx);ctx.ui.sheetsSub='observation';const view=ctx.VIEWS.fiches();assert.match(view.split('</section>')[0],/gp-observation-summary/);assert.match(view,/Prix d’une carte :<\/b> 35/);
+});
+test('real objective A4 sheet prints the objective and points without any maximum-theoretical annotation',()=>{
+ const h=observation(),{ctx,c,d}=h;installSheetRoutes(ctx);ctx.A.sheetA4({kind:'objective'});const sheet=ctx.ui.sheet.html;assert.match(sheet,/Objectif/);assert.match(sheet,/64/);assert.doesNotMatch(sheet,/maximums? théoriques?/i);assert.match(ctx.pointsMaximumHtml(ctx.pointsTarget(c.players[0],d.courses[0],d)),/Maximum théorique : 64/);
 });

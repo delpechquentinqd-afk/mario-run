@@ -81,8 +81,8 @@ test('V131.57 preserves every embedded asset and the card definitions', () => {
 test('the loader presentation and manifest stay unchanged while the worker verifies its boot marker', () => {
   const loader = readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(loader, /v=13163alpha1/);
-  assert.match(sw, /v131-63-alpha1/);
+  assert.match(loader, /v=13163alpha2/);
+  assert.match(sw, /v131-63-alpha2/);
   const scripts = [...loader.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0][1].trim(), source('boot-loader.js').trim());
@@ -95,13 +95,13 @@ test('the loader presentation and manifest stay unchanged while the worker verif
 
 test('the delivered V131.57 interface matches the reviewed UI source files', () => {
   for (const name of ['home-classes.js', 'home-overview.js', 'preparation-view.js', 'preparation-section.js', 'session-view.js', 'session-entry-ui.js', 'session-timer-ui.js', 'validation-state.js', 'session-commit.js', 'reading-validation.js', 'validation-ui.js']) {
-    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.63 alpha 1').trim();
+    const code=source(name).replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('PWA V131.57', 'PWA V131.63 alpha 2').trim();
     assert.ok(html.includes(code), `Missing delivered source: ${name}`);
   }
   for (const name of ['home-v13157.css', 'preparation-v13157.css', 'session-v13157.css']) {
     assert.ok(html.includes(source(name).trim()), `Missing delivered styles: ${name}`);
   }
-  assert.match(html, /PWA V131\.63 alpha 1/);
+  assert.match(html, /PWA V131\.63 alpha 2/);
 });
 
 function fixture() {

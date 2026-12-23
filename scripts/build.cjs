@@ -135,7 +135,7 @@ function reconstruct() {
   html=html.replaceAll('PWA V131.61','PWA V131.61 RC1').replaceAll("pwa:'V131.61'","pwa:'V131.61 RC1'");
   const pointsLayer=['points-course.js','points-ui.js','points-integration.js'].map(source).join('\n');
   html=replaceExactly(html,'/* La saisie reste silencieuse, y compris l’amorçage audio des gestes tactiles.',pointsLayer+'\n/* La saisie reste silencieuse, y compris l’amorçage audio des gestes tactiles.');
-  html=html.replaceAll('PWA V131.61 RC1','PWA V131.63 alpha 1').replaceAll("pwa:'V131.61 RC1'","pwa:'V131.63 alpha 1'");
+  html=html.replaceAll('PWA V131.61 RC1','PWA V131.63 alpha 2').replaceAll("pwa:'V131.61 RC1'","pwa:'V131.63 alpha 2'");
   return {archived,parts,original,html,prefixByteDelta};
 }
 function buildArtifacts(){
@@ -168,7 +168,7 @@ function main(args=process.argv.slice(2)){
     if(check)throw new Error(`${name} n’est pas à jour : exécuter npm run build.`);
     fs.writeFileSync(destination,content);
   }
-  process.stdout.write(check?'Artefacts V131.63 alpha 1 vérifiés.\n':'Artefacts V131.63 alpha 1 reconstruits.\n');
+  process.stdout.write(check?'Artefacts V131.63 alpha 2 vérifiés.\n':'Artefacts V131.63 alpha 2 reconstruits.\n');
 }
 module.exports={BASE_COMMIT,PART_NAMES,baselineFile,replaceExactly,reconstruct,buildArtifacts,main};
 if(require.main===module){try{main();}catch(error){process.stderr.write(`${error.message}\n`);process.exitCode=1;}}

@@ -1,13 +1,11 @@
 /* All figures below are read from the same model used for the score/snapshot. */
 function pointsDurationOptions(selected){
   const value=typeof selected==='number'||typeof selected==='string'&&selected.trim()!==''?Number(selected):NaN;
-  const valid=Number.isFinite(value)&&value>0;
-  const values=[...new Set([...DURS,...Array.from({length:60},(_,i)=>(i+1)*60),...(valid?[value]:[])])].sort((a,b)=>a-b);
-  const label=seconds=>{
-    const minutes=seconds/60,rounded=Math.round(minutes*100)/100;
-    return Math.abs(minutes-rounded)<1e-10?String(rounded).replace('.',',')+' min':`${Math.floor(minutes)} min ${String(Math.round(seconds%60*1000)/1000).replace('.',',')} s`;
-  };
-  return (valid?'':'<option value="" selected disabled>Choisir une durée</option>')+values.map(seconds=>`<option value="${seconds}" ${seconds===value?'selected':''}>${label(seconds)}</option>`).join('');
+  const values=[90,180,360,540,720],valid=Number.isFinite(value)&&value>0;
+  const label=seconds=>`${Math.floor(seconds/60)} min${seconds%60?' '+String(Math.round(seconds%60*1000)/1000).replace('.',',')+' s':''}`;
+  // Keep a saved nonstandard value visible without offering new nonstandard choices.
+  const current=!valid?'<option value="" selected disabled>Choisir une durée</option>':!values.includes(value)?`<option value="${value}" selected disabled>Durée enregistrée : ${label(value)}</option>`:'';
+  return current+values.map(seconds=>`<option value="${seconds}" ${seconds===value?'selected':''}>${label(seconds)}</option>`).join('');
 }
 function pointsDurationControl(co,i){
   return `<label class="small points-duration-field"><span>Durée (minutes)</span><select class="inp compact" data-f="courseDur" data-i="${i}" aria-label="Durée course ${i+1} en minutes">${pointsDurationOptions(co.dur)}</select></label>`;
@@ -40,17 +38,18 @@ function pointsDetails(detail,key,label='Course'){
 }
 function pointsObjectives(c,cfg,bare=false,rowsOverride=null,pageInfo=null,columnsOverride=null){
   const rows=rowsOverride||objectiveRows(c),columns=columnsOverride||objectiveColumns(cfg);
-  const body=rows.map(p=>`<tr><td class="plot-student"><span class="objective-student-line">${charPill(charOf(p),runnerLabel(p),'objective-student-pill',20)}<span class="objective-student-meta"><b class="objective-full-name">${esc(p.name)}</b><small>VMA ${pointsFmt(pointsVma(p,cfg))} km/h</small></span></span></td>${columns.map(x=>`<td class="plot-target">${pointsFmt(pointsTarget(p,x.course,cfg)?.points)}<br><small>points · maximum théorique</small></td>`).join('')}</tr>`).join('');
-  return `<div class="panel plot-preview points-objectives">${bare?'':'<h2>Maximums théoriques individualisés</h2>'}<p>${pointsCaveat()}</p>${columns.map(x=>`<p><b>Course ${x.ci+1} · ${pointsFmt(x.course.dur)} s</b> · ${pointsTerrainText(pointsParams(x.course,cfg))}</p>`).join('')}${pageInfo?.total>1?`<p>Page ${pageInfo.index}/${pageInfo.total} · élèves ${pageInfo.start}-${pageInfo.end} sur ${pageInfo.totalRows}</p>`:''}<div class="objective-scroll"><table class="objective-sync-table"><thead><tr><th class="plot-student">Élève</th>${columns.map(x=>`<th>Course ${x.ci+1}<br>${pointsFmt(x.course.dur)} s</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+  const body=rows.map(p=>`<tr><td class="plot-student"><span class="objective-student-line">${charPill(charOf(p),runnerLabel(p),'objective-student-pill',20)}<span class="objective-student-meta"><b class="objective-full-name">${esc(p.name)}</b><small>VMA ${pointsFmt(pointsVma(p,cfg))} km/h</small></span></span></td>${columns.map(x=>`<td class="plot-target">${pointsFmt(pointsTarget(p,x.course,cfg)?.points)}<br><small>${bare?'points':'points · maximum théorique'}</small></td>`).join('')}</tr>`).join('');
+  return `<div class="panel plot-preview points-objectives">${bare?'':'<h2>Maximums théoriques individualisés</h2><p>'+pointsCaveat()+'</p>'}${columns.map(x=>`<p><b>Course ${x.ci+1} · ${pointsFmt(x.course.dur)} s</b> · ${pointsTerrainText(pointsParams(x.course,cfg))}</p>`).join('')}${pageInfo?.total>1?`<p>Page ${pageInfo.index}/${pageInfo.total} · élèves ${pageInfo.start}-${pageInfo.end} sur ${pageInfo.totalRows}</p>`:''}<div class="objective-scroll"><table class="objective-sync-table"><thead><tr><th class="plot-student">Élève</th>${columns.map(x=>`<th>Course ${x.ci+1}<br>${pointsFmt(x.course.dur)} s${bare?'<br><small>Objectif (points)</small>':''}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 function pointsObservation(c,cfg,blank=false){
   const groups=seanceGroups(c,cfg),pairs=blank?[{a:null,b:null}]:Array.from({length:Math.max(groups.one.length,groups.two.length)},(_,i)=>({a:groups.one[i],b:groups.two[i]}));
+  const grandPrix=Number(S.preparation?.gpMinutes??15)>0?grandPrixObservationSummary(c):'<p class="points-no-gp">Séance préparée sans Grand Prix.</p>';
   const pages=[];
   for(const [ci,co] of (cfg.courses||[]).entries()){
     const q=pointsParams(co,cfg);if(!q)continue;
     for(const pair of pairs){
       const runner=(p,label)=>`<div class="points-runner"><h3>${p?observationCharPill(charOf(p),runnerLabel(p)):observationCharPill(roleChar(label==='Mario'?'mario':'luigi'),label)} ${p?esc(p.name):'Coureur '+label+' : __________________'}</h3><p>${p?'Maximum théorique : '+pointsFmt(pointsTarget(p,co,cfg)?.points)+' points':'Maximum théorique : ______ points'}</p><table class="obs-pair-table points-observation-table"><thead><tr><th>Trajet</th><th>Allure</th><th class="points-tally-column">Bâtons</th><th>Nombre</th><th>Pts/trajet</th><th>Points obtenus</th></tr></thead><tbody>${POINTS_ROUTES.map(r=>`<tr><th>${r.label}</th><td>${r.pace}</td><td class="points-tallies"></td><td></td><td>${pointsFmt(q[r.award])}</td><td></td></tr>`).join('')}</tbody></table><p class="points-paper-total"><b>Total final : __________________ points</b></p></div>`;
-      pages.push(`<section class="obs-pair-sheet points-sheet">${sheetHeader('Course aux points · course '+(ci+1),WORK_HEADER_IMAGE)}<p><b>Classe : ${blank?'________________':esc(c.name)} · durée ${pointsFmt(co.dur)} secondes</b><br>Terrain : ${pointsTerrainText(q)} · date : ____ / ____ / ____</p><p>${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>${runner(pair.a,'Mario')}${runner(pair.b,'Luigi')}${ci===cfg.courses.length-1&&Number(S.preparation?.gpMinutes??15)>0?grandPrixObservationSummary(c):''}</section>`);
+      pages.push(`<section class="obs-pair-sheet points-sheet">${sheetHeader('Course aux points · course '+(ci+1),WORK_HEADER_IMAGE)}<p><b>Classe : ${blank?'________________':esc(c.name)} · durée ${pointsFmt(co.dur)} secondes</b><br>Terrain : ${pointsTerrainText(q)} · date : ____ / ____ / ____</p><p>${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>${runner(pair.a,'Mario')}${runner(pair.b,'Luigi')}${ci===0?grandPrix:''}</section>`);
     }
   }return pages.join('');
 }
