@@ -24,9 +24,9 @@ const visualFixes = [
 
 test('V131.60 retains the immutable V131.57 reconstruction baseline and layers the validated V131.58 changes', () => {
   assert.equal(BASE_COMMIT, published);
-  assert.match(html, /PWA V131\.62/);
+  assert.match(html, /PWA V131\.63/);
   assert.doesNotMatch(html, /PWA V131\.57/);
-  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.62.0');
+  assert.equal(JSON.parse(readFileSync(path.join(root, 'package.json'))).version, '131.63.0');
 });
 
 test('the first fragment changes only the reviewed write function and the two stray text nodes', () => {

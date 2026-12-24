@@ -78,3 +78,26 @@
 @media(max-width:600px){.points-counter-grid{gap:7px}.points-counter-grid label{font-size:13px}.points-saved-table{font-size:13px}}
 
 .points-counter-grid input[aria-invalid="true"]{border:2px solid #a91616;background:#fff2f2}
+
+/* Scoped to the point-course minute selector and its prepared Grand Prix. */
+.v157-preparation .points-duration-field{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px}
+.points-duration-field select.inp.compact{min-height:44px!important;font-size:16px!important;min-width:130px;max-width:100%}
+.points-sheet .gp-observation-summary{margin-top:2mm!important;padding:2mm!important}
+.points-sheet .gp-logo-head{min-height:0;margin:0 0 1mm}
+.points-sheet .gp-logo-head img{width:75mm!important;height:14mm!important}
+.points-sheet .gp-doc6-objective,.points-sheet .gp-doc6-bilan{font-size:9px!important;line-height:1.2!important;overflow-wrap:anywhere}
+.points-sheet .gp-two-runners{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2mm}
+.points-sheet .gp-runner-bilan{font-size:9px;line-height:1.2;padding:1.5mm}
+
+/* One observation packet per pair: recto, or recto/verso for 3–5 courses. */
+.points-paper-meta{font-size:11px;line-height:1.2;margin:4px 0}
+.points-paper-people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;margin:5px 0}
+.points-paper-person{display:flex;align-items:center;gap:6px;min-width:0}
+.points-paper-person>span{min-width:0}.points-paper-person b{display:block;font-size:12px;line-height:1.2;overflow-wrap:anywhere}.points-paper-person small{display:block;font-size:10px}
+.points-paper-person .observation-char-pill{flex-shrink:0}
+.points-sheet .points-paper-instructions{font-size:10px!important;line-height:1.2!important;margin:4px 0}
+.points-course-block{break-inside:avoid;margin:6px 0}
+.points-course-heading{font-size:11px;line-height:1.2;margin:3px 0;overflow-wrap:anywhere}
+.points-course-targets{font-size:11px;font-weight:700;line-height:1.2;margin:3px 0}
+.points-sheet .points-joint-table thead th{font-size:10px!important;line-height:1.1!important;padding:3px!important}
+.points-sheet .points-joint-table tbody th{font-size:11px!important}.points-joint-table .points-pace{display:block;font-size:10px}

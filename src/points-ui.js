@@ -1,8 +1,28 @@
 /* All figures below are read from the same model used for the score/snapshot. */
+function pointsDurationOptions(selected){
+  const value=typeof selected==='number'||typeof selected==='string'&&selected.trim()!==''?Number(selected):NaN;
+  const values=[90,180,360,540,720],valid=Number.isFinite(value)&&value>0;
+  const label=seconds=>`${Math.floor(seconds/60)} min${seconds%60?' '+String(Math.round(seconds%60*1000)/1000).replace('.',',')+' s':''}`;
+  // Keep a saved nonstandard value visible without offering new nonstandard choices.
+  const current=!valid?'<option value="" selected disabled>Choisir une durée</option>':!values.includes(value)?`<option value="${value}" selected disabled>Durée enregistrée : ${label(value)}</option>`:'';
+  return current+values.map(seconds=>`<option value="${seconds}" ${seconds===value?'selected':''}>${label(seconds)}</option>`).join('');
+}
+function pointsDurationControl(co,i){
+  return `<label class="small points-duration-field"><span>Durée (minutes)</span><select class="inp compact" data-f="courseDur" data-i="${i}" aria-label="Durée course ${i+1} en minutes">${pointsDurationOptions(co.dur)}</select></label>`;
+}
+function pointsPreparationView(render,mode){
+  pointsPrepare(S.seanceCfg);let html=render(mode);if(S.seanceCfg.device!=='points')return html;
+  if(mode==='essential')(S.seanceCfg.courses||[]).forEach((co,i)=>{
+    if(!pointsCourse(co))return;
+    const row=`<div><b>Course ${i+1}</b><span>${esc(sessionCourseText(co))}</span></div>`;
+    html=html.replace(row,row.replace('</span></div>',`</span>${pointsDurationControl(co,i)}</div>`));
+  });
+  return html.replace(/<div class="panel prep-device-quick">[\s\S]*?<\/p><\/div>/,pointsDevicePanel(S.seanceCfg));
+}
 function pointsDevicePanel(cfg){
   const q=deviceParams('points',cfg),geom=pointsParams(null,cfg);
   const field=(label,key,value,unit,min,max,step)=>`<label class="device-param"><span>${label}</span><span class="device-param-input"><input class="inp compact" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${esc(String(value??''))}" data-f="deviceParam" data-device="points" data-key="${key}"> ${unit}</span></label>`;
-  return `<div class="panel device-config-box points-configuration"><div class="row"><h2 class="grow">🏟️ Course aux points</h2><label>Dispositif <select class="inp" data-f="cfgDevice"><option value="plots">Course aux plots</option><option value="points" selected>Course aux points</option><option value="points8">Course en huit</option></select></label></div><p>${pointsRules()}</p><div class="device-param-grid">${field('Longueur','lengthM',q.lengthM,'m',1,500,.1)}${field('Largeur','widthM',q.widthM,'m',1,500,.1)}${field('Points par largeur','widthPts',q.widthPts,'pt',0,100,.1)}${field('Points par longueur','lengthPts',q.lengthPts,'pt',0,100,.1)}${field('Points par diagonale','diagPts',q.diagPts,'pt',0,100,.1)}</div><p>Diagonale calculée : <b>${pointsFmt(geom?.diagonalM)} m</b>. Un seul relevé, à la fin de chaque course. La durée se règle pour chaque course ci-dessous.</p><p class="hint">${pointsCaveat()}</p></div>`;
+  return `<div class="panel device-config-box points-configuration"><div class="row"><h2 class="grow">🏟️ Course aux points</h2><label>Dispositif <select class="inp" data-f="cfgDevice"><option value="plots">Course aux plots</option><option value="points" selected>Course aux points</option><option value="points8">Course en huit</option></select></label></div><p>${pointsRules()}</p><div class="device-param-grid">${field('Longueur','lengthM',q.lengthM,'m',1,500,.1)}${field('Largeur','widthM',q.widthM,'m',1,500,.1)}${field('Points par largeur','widthPts',q.widthPts,'pt',0,100,.1)}${field('Points par longueur','lengthPts',q.lengthPts,'pt',0,100,.1)}${field('Points par diagonale','diagPts',q.diagPts,'pt',0,100,.1)}</div><p>Diagonale calculée : <b>${pointsFmt(geom?.diagonalM)} m</b>. Un seul relevé, à la fin de chaque course. La durée se règle en minutes pour chaque course.</p><p class="hint">${pointsCaveat()}</p></div>`;
 }
 function pointsMaximumHtml(max){
   return max?`<b>Maximum théorique : ${pointsFmt(max.points)} points</b><details class="points-theory"><summary>Comprendre le maximum</summary><p>${pointsCaveat()}</p><p>Une combinaison optimale possible : ${max.counts.width} largeur(s), ${max.counts.length} longueur(s), ${max.counts.diagonal} diagonale(s) · ${pointsFmt(max.seconds)} s. Les choix réels restent libres.</p></details>`:'<b>Maximum théorique indisponible : vérifier VMA, durée et terrain.</b>';
@@ -18,17 +38,24 @@ function pointsDetails(detail,key,label='Course'){
 }
 function pointsObjectives(c,cfg,bare=false,rowsOverride=null,pageInfo=null,columnsOverride=null){
   const rows=rowsOverride||objectiveRows(c),columns=columnsOverride||objectiveColumns(cfg);
-  const body=rows.map(p=>`<tr><td class="plot-student"><span class="objective-student-line">${charPill(charOf(p),runnerLabel(p),'objective-student-pill',20)}<span class="objective-student-meta"><b class="objective-full-name">${esc(p.name)}</b><small>VMA ${pointsFmt(pointsVma(p,cfg))} km/h</small></span></span></td>${columns.map(x=>`<td class="plot-target">${pointsFmt(pointsTarget(p,x.course,cfg)?.points)}<br><small>points · maximum théorique</small></td>`).join('')}</tr>`).join('');
-  return `<div class="panel plot-preview points-objectives">${bare?'':'<h2>Maximums théoriques individualisés</h2>'}<p>${pointsCaveat()}</p>${columns.map(x=>`<p><b>Course ${x.ci+1} · ${pointsFmt(x.course.dur)} s</b> · ${pointsTerrainText(pointsParams(x.course,cfg))}</p>`).join('')}${pageInfo?.total>1?`<p>Page ${pageInfo.index}/${pageInfo.total} · élèves ${pageInfo.start}-${pageInfo.end} sur ${pageInfo.totalRows}</p>`:''}<div class="objective-scroll"><table class="objective-sync-table"><thead><tr><th class="plot-student">Élève</th>${columns.map(x=>`<th>Course ${x.ci+1}<br>${pointsFmt(x.course.dur)} s</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+  const body=rows.map(p=>`<tr><td class="plot-student"><span class="objective-student-line">${charPill(charOf(p),runnerLabel(p),'objective-student-pill',20)}<span class="objective-student-meta"><b class="objective-full-name">${esc(p.name)}</b><small>VMA ${pointsFmt(pointsVma(p,cfg))} km/h</small></span></span></td>${columns.map(x=>`<td class="plot-target">${pointsFmt(pointsTarget(p,x.course,cfg)?.points)}<br><small>${bare?'points':'points · maximum théorique'}</small></td>`).join('')}</tr>`).join('');
+  return `<div class="panel plot-preview points-objectives">${bare?'':'<h2>Maximums théoriques individualisés</h2><p>'+pointsCaveat()+'</p>'}${columns.map(x=>`<p><b>Course ${x.ci+1} · ${pointsFmt(x.course.dur)} s</b> · ${pointsTerrainText(pointsParams(x.course,cfg))}</p>`).join('')}${pageInfo?.total>1?`<p>Page ${pageInfo.index}/${pageInfo.total} · élèves ${pageInfo.start}-${pageInfo.end} sur ${pageInfo.totalRows}</p>`:''}<div class="objective-scroll"><table class="objective-sync-table"><thead><tr><th class="plot-student">Élève</th>${columns.map(x=>`<th>Course ${x.ci+1}<br>${pointsFmt(x.course.dur)} s${bare?'<br><small>Objectif (points)</small>':''}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 function pointsObservation(c,cfg,blank=false){
   const groups=seanceGroups(c,cfg),pairs=blank?[{a:null,b:null}]:Array.from({length:Math.max(groups.one.length,groups.two.length)},(_,i)=>({a:groups.one[i],b:groups.two[i]}));
-  const pages=[];
-  for(const [ci,co] of (cfg.courses||[]).entries()){
-    const q=pointsParams(co,cfg);if(!q)continue;
-    for(const pair of pairs){
-      const runner=(p,label)=>`<div class="points-runner"><h3>${p?observationCharPill(charOf(p),runnerLabel(p)):observationCharPill(roleChar(label==='Mario'?'mario':'luigi'),label)} ${p?esc(p.name):'Coureur '+label+' : __________________'}</h3><p>${p?'Maximum théorique : '+pointsFmt(pointsTarget(p,co,cfg)?.points)+' points':'Maximum théorique : ______ points'}</p><table class="obs-pair-table points-observation-table"><thead><tr><th>Trajet</th><th>Allure</th><th class="points-tally-column">Bâtons</th><th>Nombre</th><th>Pts/trajet</th><th>Points obtenus</th></tr></thead><tbody>${POINTS_ROUTES.map(r=>`<tr><th>${r.label}</th><td>${r.pace}</td><td class="points-tallies"></td><td></td><td>${pointsFmt(q[r.award])}</td><td></td></tr>`).join('')}</tbody></table><p class="points-paper-total"><b>Total final : __________________ points</b></p></div>`;
-      pages.push(`<section class="obs-pair-sheet points-sheet">${sheetHeader('Course aux points · course '+(ci+1),WORK_HEADER_IMAGE)}<p><b>Classe : ${blank?'________________':esc(c.name)} · durée ${pointsFmt(co.dur)} secondes</b><br>Terrain : ${pointsTerrainText(q)} · date : ____ / ____ / ____</p><p>${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>${runner(pair.a,'Mario')}${runner(pair.b,'Luigi')}<p class="points-sheet-note">${pointsCaveat()} Aucun bonus/malus pour marche ou régularité entre relevés ; aucun ajustement automatique de VMA par ce score.</p></section>`);
-    }
-  }return pages.join('');
+  const courses=(cfg.courses||[]).map((co,ci)=>({co,ci,q:pointsParams(co,cfg)})).filter(item=>item.q);
+  if(!courses.length)return '';
+  const hasGrandPrix=Number(S.preparation?.gpMinutes??15)>0,grandPrix=hasGrandPrix?grandPrixObservationSummary(c):'<p class="points-no-gp">Séance préparée sans Grand Prix.</p>';
+  // One packet per pair, at most two A4 sections; no course or counter is dropped.
+  const split=courses.length<=2?courses.length:Math.ceil(courses.length/2),parts=[courses.slice(0,split),courses.slice(split)].filter(part=>part.length),pages=[];
+  const identity=(p,role)=>`<div class="points-paper-person">${p?observationCharPill(charOf(p),runnerLabel(p)):observationCharPill(roleChar(role.toLowerCase()),'Coureur '+role)}<span><b>${role} · ${p?esc(p.name):'________________________'}</b><small>VMA : ${p?pointsFmt(pointsVma(p,cfg)):'______'} km/h</small></span></div>`;
+  const courseBlock=({co,ci,q},pair)=>{
+    const goal=p=>p?pointsFmt(pointsTarget(p,co,cfg)?.points):'______';
+    const rows=POINTS_ROUTES.map(route=>`<tr><th>${route.label}<small class="points-pace">${route.pace}</small></th><td>${pointsFmt(q[route.award])}</td><td class="points-tallies"></td><td></td><td></td><td class="points-tallies"></td><td></td><td></td></tr>`).join('');
+    return `<div class="points-course-block" data-course="${ci}"><div class="points-course-heading"><b>Course ${ci+1} · durée ${pointsFmt(co.dur)} secondes</b> · ${pointsTerrainText(q)}</div><div class="points-course-targets">Objectif Mario : ${goal(pair.a)} points · Objectif Luigi : ${goal(pair.b)} points</div><table class="obs-pair-table points-observation-table points-joint-table"><colgroup><col style="width:16%"><col style="width:8%"><col style="width:22%"><col style="width:8%"><col style="width:8%"><col style="width:22%"><col style="width:8%"><col style="width:8%"></colgroup><thead><tr><th rowspan="2">Trajet / allure</th><th rowspan="2">Pts / trajet</th><th colspan="3">Mario</th><th colspan="3">Luigi</th></tr><tr><th>Bâtons</th><th>Nombre</th><th>Points</th><th>Bâtons</th><th>Nombre</th><th>Points</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="points-paper-total"><th colspan="2">Total final</th><td colspan="3">Mario : __________ points</td><td colspan="3">Luigi : __________ points</td></tr></tfoot></table></div>`;
+  };
+  pairs.forEach((pair,pairIndex)=>parts.forEach((part,side)=>{
+    pages.push(`<section class="obs-pair-sheet points-sheet" data-points-pair="${pairIndex}" data-points-page="${side+1}">${sheetHeader('Course aux points · Observation',WORK_HEADER_IMAGE)}<div class="points-paper-meta"><b>Classe : ${blank?'________________':esc(c.name)}</b> · date : ____ / ____ / ____ · page ${side+1}/${parts.length}</div><div class="points-paper-people">${identity(pair.a,'Mario')}${identity(pair.b,'Luigi')}</div>${side===0?`<p class="points-paper-instructions">${pointsRules()} Fais un bâton par trajet terminé, puis compte et multiplie chaque catégorie par son barème.</p>`:''}${part.map(item=>courseBlock(item,pair)).join('')}${side===parts.length-1?grandPrix:''}</section>`);
+  }));
+  return pages.join('');
 }
