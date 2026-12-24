@@ -1,8 +1,9 @@
-# V131.63 alpha 3 — Course aux points : durée et fiches
+# V131.63 — Course aux points : durée et fiches
 
 Branche `feat/v13163-durations-fiches`, PR n°7, depuis la V131.62 officielle sur
-main (`27fe61c3e03c2d3ea65dd30e3bfb8f77d8e92da3`). Aucun changement de main ou du
-site public par ce lot. Les demandes concernent uniquement la course aux points.
+main (`27fe61c3e03c2d3ea65dd30e3bfb8f77d8e92da3`). Le lot a été validé par
+l’utilisateur (« C’est bon »), puis sa publication autorisée (« Fais le »).
+Les demandes concernent uniquement la course aux points.
 Les plots, la course en huit et leurs fiches ne changent pas.
 
 ## Durées et objectifs
@@ -65,12 +66,14 @@ valeurs, le recalcul, la conservation d'un brouillon commencé et les sauvegarde
 Le navigateur automatisé local est indisponible dans cet environnement
 (`setsockopt: Operation not permitted`). Ces vérifications fonctionnelles des
 vues et contenus A4 ne constituent pas une validation physique Safari ni une
-mesure de mise en page. Les marges, le texte GP long et la lisibilité à taille
-réelle restent à confirmer sur iPad.
+mesure de mise en page. La validation physique de l’alpha 3 est rapportée par l’utilisateur (« C’est bon »).
+Elle n’a pas été observée directement par Codex. La promotion stable ne change
+aucun gabarit ni calcul ; la comparaison intégrale des documents décompressés
+vérifie ce gel fonctionnel.
 
 ## Contrôle court Safari iPad
 
-1. Dans la copie privée, revenir à l'accueil et accepter **V131.63 alpha 3**, sans
+1. Sur le site officiel, revenir à l'accueil et accepter **V131.63**, sans
    effacer les classes ou réimporter par-dessus des données existantes.
 2. Préparer 3 à 5 courses aux points avec Grand Prix. Ouvrir Observation : la fiche
    vierge doit comporter deux pages maximum, avec le GP uniquement à la fin du verso,
@@ -80,4 +83,4 @@ réelle restent à confirmer sur iPad.
 4. Tester une ou deux courses (un recto), puis une séance sans GP. Contrôler les noms
    longs, les zones d'écriture, le texte GP personnalisé et l'export hors ligne.
 
-Ne pas effacer de classes réelles. Ce lot n'autorise aucune publication officielle.
+Ne pas effacer de classes réelles. La publication officielle a été explicitement autorisée par l’utilisateur.

@@ -1,6 +1,6 @@
 {
   "name": "mario-run-eps",
-  "version": "131.63.0-alpha.3",
+  "version": "131.63.0",
   "private": true,
   "description": "Mario Run EPS — suivi pédagogique et ergonomie iPad",
   "scripts": {
